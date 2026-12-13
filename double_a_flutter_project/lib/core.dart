@@ -651,11 +651,6 @@ class AppDrawer extends StatelessWidget {
     final user = FirebaseAuth.instance.currentUser;
     final items = <_DrawerItem>[
       _DrawerItem(Icons.category_outlined, 'Categories', () => const CategoriesScreen()),
-      _DrawerItem(
-        Icons.checkroom_outlined,
-        'Gym Wear',
-        () => ProductGridScreen(title: 'Gym Wear:', items: productsIn(['Gym Wear'])),
-      ),
       _DrawerItem(Icons.local_offer_outlined, 'Exclusive Offers', () => const OffersScreen()),
       _DrawerItem(Icons.card_giftcard, 'Free Sample', () => const FreeSampleScreen()),
       _DrawerItem(Icons.favorite_border, 'Favourites', () => const FavouritesScreen()),

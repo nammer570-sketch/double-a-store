@@ -137,9 +137,12 @@ class _HomeScreenState extends State<HomeScreen> {
                         itemCount: banners.length,
                         itemBuilder: (_, i) => Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 5),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(14),
-                            child: Image.asset(banners[i], fit: BoxFit.cover),
+                          child: GestureDetector(
+                            onTap: () => _open(const OffersScreen()),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(14),
+                              child: Image.asset(banners[i], fit: BoxFit.cover),
+                            ),
                           ),
                         ),
                       ),
@@ -163,8 +166,11 @@ class _HomeScreenState extends State<HomeScreen> {
                         children: [
                           _CategoryIcon(
                             'assets/images/cat_wraps.jpg',
-                            'Gear',
-                            () => _open(const CategoriesScreen()),
+                            'Bands & Wraps',
+                            () => _open(ProductGridScreen(
+                              title: 'Bands and wraps :',
+                              items: productsIn(['Bands and wraps']),
+                            )),
                           ),
                           _CategoryIcon(
                             'assets/images/cat_shirt.jpg',
@@ -176,16 +182,16 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                           _CategoryIcon(
                             'assets/images/cat_barbell.jpg',
-                            'Offers',
-                            () => _open(const OffersScreen()),
+                            'Equipments',
+                            () => _open(ProductGridScreen(
+                              title: 'Equipments :',
+                              items: productsIn(['Equipments']),
+                            )),
                           ),
                           _CategoryIcon(
                             'assets/images/cat_supplements.jpg',
                             'Supplements',
-                            () => _open(ProductGridScreen(
-                              title: 'Supplements:',
-                              items: productsIn(['Whey protein', 'Creatine']),
-                            )),
+                            () => _open(const CategoriesScreen()),
                           ),
                         ],
                       ),
@@ -300,7 +306,7 @@ class ProductGridScreen extends StatelessWidget {
     return PageShell(
       title: title,
       child: items.isEmpty
-          ? const EmptyState('Nothing here yet.')
+          ? const EmptyState('Products coming soon.')
           : GridView.builder(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
               itemCount: items.length,
@@ -469,6 +475,9 @@ class CategoriesScreen extends StatelessWidget {
     'Carb',
     'Mass gainer',
     'Vitamins',
+    'Gym Wear',
+    'Equipments',
+    'Bands and wraps',
   ];
 
   @override
