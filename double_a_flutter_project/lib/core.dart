@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'info_screens.dart';
@@ -461,17 +462,55 @@ class LightField extends StatelessWidget {
 
 class EmptyState extends StatelessWidget {
   final String text;
-  const EmptyState(this.text, {super.key});
+  final IconData icon;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  const EmptyState(
+    this.text, {
+    super.key,
+    this.icon = Icons.inventory_2_outlined,
+    this.actionLabel,
+    this.onAction,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
-        child: Text(
-          text,
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: Colors.black54, fontSize: 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 90,
+              height: 90,
+              decoration: const BoxDecoration(
+                color: Color(0xFFF6F6F6),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 42, color: Colors.black38),
+            ),
+            const SizedBox(height: 18),
+            Text(
+              text,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                  color: Colors.black54, fontSize: 16, height: 1.4),
+            ),
+            if (actionLabel != null && onAction != null) ...[
+              const SizedBox(height: 22),
+              SizedBox(
+                width: 220,
+                child: GoldButton(
+                  label: actionLabel!,
+                  height: 48,
+                  fontSize: 17,
+                  onPressed: onAction,
+                ),
+              ),
+            ],
+          ],
         ),
       ),
     );
@@ -811,6 +850,10 @@ class ProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final old = product.oldPrice;
+    final discount =
+        old == null ? 0 : ((1 - product.price / old) * 100).round();
+
     return GestureDetector(
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => ProductDetailsScreen(product: product)),
@@ -820,29 +863,76 @@ class ProductCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: const Color(0xFFD9D9D9)),
+          border: Border.all(color: const Color(0xFFE6E6E6)),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x14000000),
+              blurRadius: 14,
+              offset: Offset(0, 5),
+            ),
+          ],
         ),
         child: Column(
           children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: HeartButton(product.id),
-            ),
             Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Image.asset(product.image, fit: BoxFit.contain),
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Color(0xFFF8F8F8), Color(0xFFECECEC)],
+                        ),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Hero(
+                        tag: 'product-${product.id}',
+                        child: Image.asset(product.image, fit: BoxFit.contain),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    top: 6,
+                    left: 6,
+                    child: HeartButton(product.id),
+                  ),
+                  if (discount > 0)
+                    Positioned(
+                      top: 10,
+                      right: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: gold,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          '-$discount%',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: ink,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
+            const SizedBox(height: 8),
             Text(
               product.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 13),
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 2),
             PriceText(product, size: 17),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
               height: 38,
@@ -853,6 +943,7 @@ class ProductCard extends StatelessWidget {
                   shape: const StadiumBorder(),
                 ),
                 onPressed: () {
+                  HapticFeedback.lightImpact();
                   app.add(product.id);
                   showMsg(context, 'Added to cart');
                 },

@@ -1,6 +1,9 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+
+import 'package:flutter/services.dart';
 
 import 'core.dart';
 import 'info_screens.dart';
@@ -20,6 +23,8 @@ class _HomeScreenState extends State<HomeScreen> {
   final searchC = TextEditingController();
   final bannerC = PageController(viewportFraction: 0.86);
   String query = '';
+  int bannerIndex = 0;
+  Timer? bannerTimer;
 
   static const banners = [
     'assets/images/banner_train.jpg',
@@ -28,7 +33,22 @@ class _HomeScreenState extends State<HomeScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    bannerTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (!mounted || !bannerC.hasClients) return;
+      final next = (bannerIndex + 1) % banners.length;
+      bannerC.animateToPage(
+        next,
+        duration: const Duration(milliseconds: 450),
+        curve: Curves.easeInOut,
+      );
+    });
+  }
+
+  @override
   void dispose() {
+    bannerTimer?.cancel();
     searchC.dispose();
     bannerC.dispose();
     super.dispose();
@@ -134,6 +154,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       height: 150,
                       child: PageView.builder(
                         controller: bannerC,
+                        onPageChanged: (i) => setState(() => bannerIndex = i),
                         itemCount: banners.length,
                         itemBuilder: (_, i) => Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 5),
@@ -147,7 +168,27 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
                     ),
-                  const SizedBox(height: 12),
+                  if (q.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          for (var i = 0; i < banners.length; i++)
+                            AnimatedContainer(
+                              duration: const Duration(milliseconds: 250),
+                              margin: const EdgeInsets.symmetric(horizontal: 3),
+                              width: i == bannerIndex ? 20 : 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                color: i == bannerIndex ? gold : Colors.white38,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 14),
                 ],
               ),
             ),
@@ -194,6 +235,32 @@ class _HomeScreenState extends State<HomeScreen> {
                             () => _open(const CategoriesScreen()),
                           ),
                         ],
+                      ),
+                      Container(
+                        margin: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFF7D6),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const Row(
+                          children: [
+                            Icon(Icons.local_shipping_outlined,
+                                color: Color(0xFF8A4B00)),
+                            SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'Free shipping on orders above EGP 2,500',
+                                style: TextStyle(
+                                  color: Color(0xFF8A4B00),
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
@@ -550,61 +617,98 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     final p = widget.product;
     return Scaffold(
       backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Row(
+      body: Column(
+        children: [
+          Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFFFFFFFF), Color(0xFFEDEDED)],
+              ),
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(36)),
+            ),
+            child: SafeArea(
+              bottom: false,
+              child: Column(
                 children: [
-                  SoftIconButton(
-                    icon: Icons.arrow_back,
-                    onTap: () => Navigator.of(context).pop(),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: Row(
+                      children: [
+                        SoftIconButton(
+                          icon: Icons.arrow_back,
+                          onTap: () => Navigator.of(context).pop(),
+                        ),
+                        const Spacer(),
+                        SoftIconButton(
+                          icon: Icons.shopping_cart_outlined,
+                          onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                  builder: (_) => const CartScreen())),
+                        ),
+                        const SizedBox(width: 12),
+                        HeartButton(p.id),
+                      ],
+                    ),
                   ),
-                  const Spacer(),
-                  SoftIconButton(
-                    icon: Icons.shopping_cart_outlined,
-                    onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const CartScreen())),
+                  SizedBox(
+                    height: MediaQuery.of(context).size.height * 0.36,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(40, 6, 40, 24),
+                      child: Hero(
+                        tag: 'product-${p.id}',
+                        child: Image.asset(p.image, fit: BoxFit.contain),
+                      ),
+                    ),
                   ),
-                  const SizedBox(width: 12),
-                  HeartButton(p.id),
                 ],
               ),
             ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Image.asset(p.image, fit: BoxFit.contain),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(22, 18, 22, 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      const Text('Description:',
-                          style: TextStyle(
-                              fontSize: 24, fontWeight: FontWeight.bold)),
-                      const Spacer(),
-                      const Stars(size: 24),
-                    ],
+                  Text(
+                    p.name,
+                    style: const TextStyle(
+                        fontSize: 24, fontWeight: FontWeight.w800),
                   ),
-                  const SizedBox(height: 6),
-                  Text(p.description,
-                      style: const TextStyle(
-                          fontSize: 13, fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 2),
+                  Text(p.subtitle,
+                      style:
+                          const TextStyle(color: Colors.black54, fontSize: 14)),
+                  const SizedBox(height: 8),
+                  const Stars(size: 22),
+                  const SizedBox(height: 12),
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      const Text('Price: ', style: TextStyle(fontSize: 18)),
-                      Text('${p.price} EGP',
-                          style: const TextStyle(
-                              color: gold,
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold)),
+                      Text(
+                        '${p.price} EGP',
+                        style: const TextStyle(
+                          color: gold,
+                          fontSize: 28,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      if (p.oldPrice != null) ...[
+                        const SizedBox(width: 8),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Text(
+                            '${p.oldPrice} EGP',
+                            style: const TextStyle(
+                              color: Colors.red,
+                              fontSize: 15,
+                              decoration: TextDecoration.lineThrough,
+                            ),
+                          ),
+                        ),
+                      ],
                       const Spacer(),
                       QtyControl(
                         qty: qty,
@@ -614,41 +718,72 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: GoldButton(
-                          label: 'Buy now',
-                          height: 52,
-                          fontSize: 20,
-                          onPressed: () {
-                            app.add(p.id, qty);
-                            Navigator.of(context).push(MaterialPageRoute(
-                                builder: (_) => const CartScreen()));
-                          },
+                  const Text('Description',
+                      style:
+                          TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 4),
+                  Text(p.description,
+                      style: const TextStyle(
+                          fontSize: 14, height: 1.45, color: Colors.black87)),
+                ],
+              ),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              boxShadow: [
+                BoxShadow(
+                    color: Color(0x1A000000),
+                    blurRadius: 12,
+                    offset: Offset(0, -3)),
+              ],
+            ),
+            child: SafeArea(
+              top: false,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: GoldButton(
+                      label: 'Buy now',
+                      height: 52,
+                      fontSize: 19,
+                      onPressed: () {
+                        HapticFeedback.lightImpact();
+                        app.add(p.id, qty);
+                        Navigator.of(context).push(MaterialPageRoute(
+                            builder: (_) => const CartScreen()));
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: SizedBox(
+                      height: 52,
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: ink,
+                          foregroundColor: Colors.white,
+                          shape: const StadiumBorder(),
                         ),
+                        onPressed: () {
+                          HapticFeedback.lightImpact();
+                          app.add(p.id, qty);
+                          showMsg(context, 'Added to cart');
+                        },
+                        child: const Text('Add to cart',
+                            style: TextStyle(
+                                fontSize: 19, fontWeight: FontWeight.bold)),
                       ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: GoldButton(
-                          label: 'add to cart',
-                          height: 52,
-                          fontSize: 20,
-                          onPressed: () {
-                            app.add(p.id, qty);
-                            showMsg(context, 'Added to cart');
-                          },
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
-      bottomNavigationBar: const BottomBar(),
     );
   }
 }
@@ -683,7 +818,14 @@ class _CartScreenState extends State<CartScreen> {
         listenable: app,
         builder: (context, _) {
           final ids = app.cart.keys.toList();
-          if (ids.isEmpty) return const EmptyState('Your cart is empty.');
+          if (ids.isEmpty) {
+            return EmptyState(
+              'Your cart is empty.',
+              icon: Icons.shopping_cart_outlined,
+              actionLabel: 'Start shopping',
+              onAction: () => Navigator.of(context).popUntil((r) => r.isFirst),
+            );
+          }
           return Column(
             children: [
               Expanded(
@@ -694,7 +836,34 @@ class _CartScreenState extends State<CartScreen> {
                   itemBuilder: (_, i) {
                     final p = productById(ids[i]);
                     final n = app.cart[p.id] ?? 0;
-                    return Container(
+                    return Dismissible(
+                      key: ValueKey('cart-${p.id}'),
+                      direction: DismissDirection.endToStart,
+                      background: Container(
+                        alignment: Alignment.centerRight,
+                        padding: const EdgeInsets.only(right: 24),
+                        decoration: BoxDecoration(
+                          color: Colors.red,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: const Icon(Icons.delete_outline,
+                            color: Colors.white, size: 30),
+                      ),
+                      onDismissed: (_) {
+                        final removed = n;
+                        app.removeAll(p.id);
+                        final messenger = ScaffoldMessenger.of(context);
+                        messenger.hideCurrentSnackBar();
+                        messenger.showSnackBar(SnackBar(
+                          content: Text('${p.name} removed'),
+                          action: SnackBarAction(
+                            label: 'Undo',
+                            textColor: gold,
+                            onPressed: () => app.add(p.id, removed),
+                          ),
+                        ));
+                      },
+                      child: Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(20),
@@ -737,6 +906,7 @@ class _CartScreenState extends State<CartScreen> {
                           ),
                         ],
                       ),
+                    ),
                     );
                   },
                 ),
@@ -745,6 +915,30 @@ class _CartScreenState extends State<CartScreen> {
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
                 child: Column(
                   children: [
+                    if (app.subtotal < freeShippingFrom) ...[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: LinearProgressIndicator(
+                          value: app.subtotal / freeShippingFrom,
+                          minHeight: 7,
+                          color: gold,
+                          backgroundColor: const Color(0xFFEEEEEE),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Add ${freeShippingFrom - app.subtotal} EGP more for FREE shipping',
+                        style: const TextStyle(fontSize: 12, color: Colors.black54),
+                      ),
+                    ] else
+                      const Text(
+                        'You got FREE shipping!',
+                        style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF2E7D32)),
+                      ),
+                    const SizedBox(height: 10),
                     Row(
                       children: [
                         Expanded(
