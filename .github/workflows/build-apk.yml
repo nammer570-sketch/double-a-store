@@ -1,0 +1,35 @@
+
+name: Build Double A APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Extract project
+        run: |
+          unzip -o double_a_store_android_build_package.zip
+          cd double_a_flutter_project
+
+      - name: Build APK
+        working-directory: double_a_flutter_project
+        run: |
+          flutter create --platforms=android --project-name=double_a_store .
+          flutter pub get
+          flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Double-A-Store-APK
+          path: double_a_flutter_project/build/app/outputs/flutter-apk/app-release.apk
