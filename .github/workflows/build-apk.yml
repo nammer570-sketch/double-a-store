@@ -3,7 +3,7 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, firebase-setup]
 
 permissions:
   contents: read
@@ -26,9 +26,6 @@ jobs:
         with:
           channel: stable
           cache: true
-
-      - name: Extract Flutter project
-        run: unzip -o double_a_store_android_build_package_FIXED.zip
 
       - name: Verify project files
         working-directory: double_a_flutter_project
