@@ -116,9 +116,9 @@ class Product {
   });
 }
 
-// NOTE: Only the Whey, Creatine and T-shirt photos are real. The other
-// products use placeholder pictures and sample prices until the real photos
-// and prices are provided. Products later in the list count as "newer".
+// NOTE: Prices below are approximate estimates, not final store prices.
+// Products using ph_*.png images are placeholders until real photos arrive.
+// Products later in the list count as "newer" for the Newest sort.
 const products = <Product>[
   Product(
     id: 'whey',
@@ -132,16 +132,36 @@ const products = <Product>[
     bestSeller: true,
   ),
   Product(
-    id: 'whey-isolate',
-    name: 'Whey Protein Isolate',
-    subtitle: '2 kg / 66 servings',
+    id: 'iso100',
+    name: 'Dymatize ISO100 Hydrolyzed',
+    subtitle: '1.37 kg / 45 servings',
     category: 'Whey protein',
-    image: 'assets/images/ph_supplement.png',
+    image: 'assets/images/whey_iso100.png',
     description:
-        'Fast-absorbing whey protein isolate powder with low sugar and low fat. Mixes easily with water or milk.',
-    price: 4900,
-    oldPrice: 5400,
+        'Dymatize ISO100 hydrolyzed 100% whey protein isolate in Gourmet Vanilla flavor. 1.37 kg (3 lb), 45 servings. Each serving has 25 g protein and 5.5 g BCAAs.',
+    price: 10500,
+    bestSeller: true,
+  ),
+  Product(
+    id: 'whey-revolution',
+    name: 'Revolution High Whey',
+    subtitle: '73 servings',
+    category: 'Whey protein',
+    image: 'assets/images/whey_revolution.png',
+    description:
+        'Revolution Nutrition High Whey protein powder in Cookie Dough Ice Cream flavor. 25 g protein per serving, 73 servings per tub.',
+    price: 5200,
     isNew: true,
+  ),
+  Product(
+    id: 'whey-prime',
+    name: 'PrimeKraft Whey Protein',
+    subtitle: '900 g / 30 servings',
+    category: 'Whey protein',
+    image: 'assets/images/whey_prime.png',
+    description:
+        'PrimeKraft whey protein in Chocolate Nut Bar flavor. 900 g, 30 servings, 25 g protein per serving, with hydrolyzed peptides and a vitamin-mineral complex.',
+    price: 1800,
   ),
   Product(
     id: 'creatine',
@@ -157,38 +177,89 @@ const products = <Product>[
     bestSeller: true,
   ),
   Product(
-    id: 'creatine-500',
-    name: 'Creatine Monohydrate',
-    subtitle: '500 g / 100 servings',
+    id: 'creatine-applied',
+    name: 'Applied Nutrition Creatine',
+    subtitle: '50 servings',
     category: 'Creatine',
-    image: 'assets/images/ph_supplement.png',
+    image: 'assets/images/cre_applied.png',
     description:
-        'Pure creatine monohydrate powder, unflavored. Mixes easily into water or your shake.',
-    price: 950,
-  ),
-  Product(
-    id: 'pre-fruit',
-    name: 'Pre-Workout Fruit Punch',
-    subtitle: '30 servings',
-    category: 'Pre-workout',
-    image: 'assets/images/ph_supplement.png',
-    description:
-        'Pre-workout drink mix with a fruit punch flavor. Take before training.',
-    price: 1850,
-    freeSample: true,
-    bestSeller: true,
+        'Applied Nutrition micronized creatine monohydrate. 100% creatine monohydrate powder, 50 servings.',
+    price: 1300,
     isNew: true,
   ),
   Product(
-    id: 'pre-blue',
-    name: 'Pre-Workout Blue Raspberry',
+    id: 'creatine-essential',
+    name: 'Essential Labs Creatine',
+    subtitle: '500 g / 120 servings',
+    category: 'Creatine',
+    image: 'assets/images/cre_essential.png',
+    description:
+        'Pure 100% creatine monohydrate powder, unflavoured. 500 g, 120 servings, 5 g per serving.',
+    price: 1000,
+  ),
+  Product(
+    id: 'creatine-jacked',
+    name: 'Jacked Factory Creatine',
+    subtitle: '150 g / 30 servings',
+    category: 'Creatine',
+    image: 'assets/images/cre_jacked.png',
+    description:
+        'Jacked Factory Essential Series creatine monohydrate, unflavored. 150 g, 30 servings, 5,000 mg per serving.',
+    price: 750,
+  ),
+  Product(
+    id: 'creatine-wellcore',
+    name: 'Wellcore Creatine',
+    subtitle: '100 g / 33 servings',
+    category: 'Creatine',
+    image: 'assets/images/cre_wellcore.png',
+    description:
+        'Wellcore micronised creatine monohydrate, unflavoured. 100 g, 33 servings, 3 g per serving.',
+    price: 450,
+    freeSample: true,
+  ),
+  Product(
+    id: 'c4',
+    name: 'C4 Original Pre-Workout',
+    subtitle: 'Fruit Punch / 60 servings',
+    category: 'Pre-workout',
+    image: 'assets/images/pre_c4.png',
+    description:
+        'Cellucor C4 Original pre-workout powder in Fruit Punch flavor. 60 servings (360 g). Take before training.',
+    price: 2900,
+    bestSeller: true,
+  ),
+  Product(
+    id: 'psychotic',
+    name: 'Insane Labz Psychotic',
+    subtitle: 'Watermelon / 35 servings',
+    category: 'Pre-workout',
+    image: 'assets/images/pre_psychotic.png',
+    description:
+        'Insane Labz Psychotic pre-workout powder in Watermelon flavor. 35 servings (220 g). Take before training.',
+    price: 2500,
+    isNew: true,
+  ),
+  Product(
+    id: 'nitro-surge',
+    name: 'Jacked Factory Nitro Surge',
     subtitle: '30 servings',
     category: 'Pre-workout',
-    image: 'assets/images/ph_supplement.png',
+    image: 'assets/images/pre_nitro.png',
     description:
-        'Pre-workout drink mix with a blue raspberry flavor. Take before training.',
-    price: 1750,
-    oldPrice: 2100,
+        'Jacked Factory Nitro Surge pre-workout powder, 30 servings. Take before training.',
+    price: 1900,
+    isNew: true,
+  ),
+  Product(
+    id: 'dynamite',
+    name: 'Wellversed Dynamite',
+    subtitle: 'Watermelon Ice / 15 servings',
+    category: 'Pre-workout',
+    image: 'assets/images/pre_dynamite.png',
+    description:
+        'Wellversed Dynamite Original pre-workout in Watermelon Ice flavor. 15 servings (210 g). Each serving has 200 mg caffeine, 200 mg Alpha GPC and 6500 mg citrulline complex.',
+    price: 1100,
   ),
   Product(
     id: 'carb-powder',
@@ -332,35 +403,45 @@ const products = <Product>[
   ),
   Product(
     id: 'wrist-wraps',
-    name: 'Wrist Wraps',
-    subtitle: 'Pair, 45 cm',
+    name: 'Boldfit Wrist Wraps',
+    subtitle: 'Pair, black and red',
     category: 'Bands and wraps',
-    image: 'assets/images/ph_wraps.png',
+    image: 'assets/images/wrap_wrist.png',
     description:
-        'Wrist wraps with a hook-and-loop strap for extra wrist support when lifting.',
-    price: 220,
+        'Boldfit wrist wraps with a thumb loop and a hook-and-loop strap for extra wrist support when lifting. Sold as a pair.',
+    price: 250,
     bestSeller: true,
-    isNew: true,
   ),
   Product(
     id: 'lifting-straps',
-    name: 'Lifting Straps',
-    subtitle: 'Pair, cotton',
+    name: 'Fitgriff Lifting Straps',
+    subtitle: 'Pair, black cotton',
     category: 'Bands and wraps',
-    image: 'assets/images/ph_wraps.png',
+    image: 'assets/images/wrap_straps.png',
     description:
-        'Cotton lifting straps to help your grip on heavy pulls.',
-    price: 180,
+        'Fitgriff cotton lifting straps with padded loops to help your grip on heavy pulls. Sold as a pair.',
+    price: 220,
+  ),
+  Product(
+    id: 'palm-grips',
+    name: 'Bear Grip Palm Grips',
+    subtitle: 'Pair, with wrist wrap',
+    category: 'Bands and wraps',
+    image: 'assets/images/wrap_grips.png',
+    description:
+        'Bear Grip palm grips with a built-in wrist wrap and finger loops, for pull-ups and lifting. Sold as a pair.',
+    price: 350,
   ),
   Product(
     id: 'knee-wraps',
-    name: 'Knee Wraps',
-    subtitle: 'Pair, 2 m',
+    name: 'AOF Sports Knee Wraps',
+    subtitle: 'Pair, black',
     category: 'Bands and wraps',
-    image: 'assets/images/ph_wraps.png',
+    image: 'assets/images/wrap_knee.png',
     description:
-        'Elastic knee wraps for squats and heavy leg days.',
-    price: 350,
+        'AOF Sports elastic knee wraps with a hook-and-loop closure, for squats and heavy leg days. Sold as a pair.',
+    price: 450,
+    isNew: true,
   ),
 ];
 
