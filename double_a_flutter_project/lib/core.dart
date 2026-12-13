@@ -99,7 +99,7 @@ class Product {
   final String id, name, subtitle, category, image, description;
   final int price;
   final int? oldPrice;
-  final bool freeSample;
+  final bool freeSample, bestSeller, isNew;
 
   const Product({
     required this.id,
@@ -111,9 +111,14 @@ class Product {
     required this.price,
     this.oldPrice,
     this.freeSample = false,
+    this.bestSeller = false,
+    this.isNew = false,
   });
 }
 
+// NOTE: Only the Whey, Creatine and T-shirt photos are real. The other
+// products use placeholder pictures and sample prices until the real photos
+// and prices are provided. Products later in the list count as "newer".
 const products = <Product>[
   Product(
     id: 'whey',
@@ -124,6 +129,19 @@ const products = <Product>[
     description:
         'Optimum Nutrition (ON) Gold Standard 100% Whey Protein Powder, Double Rich Chocolate, 2.27 kg (5 lbs).',
     price: 5600,
+    bestSeller: true,
+  ),
+  Product(
+    id: 'whey-isolate',
+    name: 'Whey Protein Isolate',
+    subtitle: '2 kg / 66 servings',
+    category: 'Whey protein',
+    image: 'assets/images/ph_supplement.png',
+    description:
+        'Fast-absorbing whey protein isolate powder with low sugar and low fat. Mixes easily with water or milk.',
+    price: 4900,
+    oldPrice: 5400,
+    isNew: true,
   ),
   Product(
     id: 'creatine',
@@ -131,10 +149,121 @@ const products = <Product>[
     subtitle: '1.2 kg / 240 servings',
     category: 'Creatine',
     image: 'assets/images/creatine.png',
-    description: 'Optimum Nutrition Micronized Creatine Powder, unflavored.',
+    description:
+        'Optimum Nutrition Micronized Creatine Powder, unflavored.',
     price: 1540,
     oldPrice: 2200,
     freeSample: true,
+    bestSeller: true,
+  ),
+  Product(
+    id: 'creatine-500',
+    name: 'Creatine Monohydrate',
+    subtitle: '500 g / 100 servings',
+    category: 'Creatine',
+    image: 'assets/images/ph_supplement.png',
+    description:
+        'Pure creatine monohydrate powder, unflavored. Mixes easily into water or your shake.',
+    price: 950,
+  ),
+  Product(
+    id: 'pre-fruit',
+    name: 'Pre-Workout Fruit Punch',
+    subtitle: '30 servings',
+    category: 'Pre-workout',
+    image: 'assets/images/ph_supplement.png',
+    description:
+        'Pre-workout drink mix with a fruit punch flavor. Take before training.',
+    price: 1850,
+    freeSample: true,
+    bestSeller: true,
+    isNew: true,
+  ),
+  Product(
+    id: 'pre-blue',
+    name: 'Pre-Workout Blue Raspberry',
+    subtitle: '30 servings',
+    category: 'Pre-workout',
+    image: 'assets/images/ph_supplement.png',
+    description:
+        'Pre-workout drink mix with a blue raspberry flavor. Take before training.',
+    price: 1750,
+    oldPrice: 2100,
+  ),
+  Product(
+    id: 'carb-powder',
+    name: 'Carb Powder',
+    subtitle: '1.5 kg / 30 servings',
+    category: 'Carb',
+    image: 'assets/images/ph_supplement.png',
+    description:
+        'Carbohydrate powder to mix with water, for use around training.',
+    price: 780,
+  ),
+  Product(
+    id: 'dextrose',
+    name: 'Dextrose Powder',
+    subtitle: '1 kg',
+    category: 'Carb',
+    image: 'assets/images/ph_supplement.png',
+    description:
+        'Dextrose powder, unflavored. Dissolves quickly in water.',
+    price: 520,
+    isNew: true,
+  ),
+  Product(
+    id: 'gainer-choc',
+    name: 'Mass Gainer Chocolate',
+    subtitle: '3 kg / 20 servings',
+    category: 'Mass gainer',
+    image: 'assets/images/ph_supplement.png',
+    description:
+        'High-calorie mass gainer powder with protein and carbohydrates, chocolate flavor.',
+    price: 1650,
+    bestSeller: true,
+  ),
+  Product(
+    id: 'gainer-van',
+    name: 'Mass Gainer Vanilla',
+    subtitle: '5.4 kg / 30 servings',
+    category: 'Mass gainer',
+    image: 'assets/images/ph_supplement.png',
+    description:
+        'High-calorie mass gainer powder with protein and carbohydrates, vanilla flavor.',
+    price: 2400,
+    isNew: true,
+  ),
+  Product(
+    id: 'multivitamin',
+    name: 'Multivitamin',
+    subtitle: '90 tablets',
+    category: 'Vitamins',
+    image: 'assets/images/ph_supplement.png',
+    description:
+        'Daily multivitamin and mineral tablets.',
+    price: 480,
+    freeSample: true,
+  ),
+  Product(
+    id: 'omega3',
+    name: 'Omega-3 Fish Oil',
+    subtitle: '60 softgels',
+    category: 'Vitamins',
+    image: 'assets/images/ph_supplement.png',
+    description:
+        'Omega-3 fish oil softgels.',
+    price: 420,
+    isNew: true,
+  ),
+  Product(
+    id: 'vitamin-d3',
+    name: 'Vitamin D3',
+    subtitle: '120 softgels',
+    category: 'Vitamins',
+    image: 'assets/images/ph_supplement.png',
+    description:
+        'Vitamin D3 softgels.',
+    price: 350,
   ),
   Product(
     id: 'shirt',
@@ -142,8 +271,96 @@ const products = <Product>[
     subtitle: 'Black compression fit',
     category: 'Gym Wear',
     image: 'assets/images/shirt.png',
-    description: 'Black short-sleeve compression T-shirt for training.',
+    description:
+        'Black short-sleeve compression T-shirt for training.',
     price: 700,
+    bestSeller: true,
+  ),
+  Product(
+    id: 'tank',
+    name: 'Sleeveless Tank Top',
+    subtitle: 'Black, breathable fabric',
+    category: 'Gym Wear',
+    image: 'assets/images/ph_wear.png',
+    description:
+        'Lightweight sleeveless training top made from breathable, quick-drying fabric.',
+    price: 450,
+    isNew: true,
+  ),
+  Product(
+    id: 'hoodie',
+    name: 'Training Hoodie',
+    subtitle: 'Black, zip-up',
+    category: 'Gym Wear',
+    image: 'assets/images/ph_wear.png',
+    description:
+        'Soft zip-up training hoodie to wear before and after your workout.',
+    price: 1100,
+    oldPrice: 1400,
+  ),
+  Product(
+    id: 'dumbbell-hex',
+    name: 'Hex Dumbbell Pair',
+    subtitle: '2 x 10 kg',
+    category: 'Equipments',
+    image: 'assets/images/ph_equipment.png',
+    description:
+        'Pair of rubber-coated hex dumbbells, 10 kg each. Hexagonal shape stops them from rolling.',
+    price: 1200,
+    bestSeller: true,
+  ),
+  Product(
+    id: 'dumbbell-adj',
+    name: 'Adjustable Dumbbell Set',
+    subtitle: '20 kg set',
+    category: 'Equipments',
+    image: 'assets/images/ph_equipment.png',
+    description:
+        'Adjustable dumbbell with removable plates, up to 20 kg in total.',
+    price: 1900,
+    isNew: true,
+  ),
+  Product(
+    id: 'barbell',
+    name: 'Barbell with Plates',
+    subtitle: '50 kg set',
+    category: 'Equipments',
+    image: 'assets/images/ph_equipment.png',
+    description:
+        'Barbell with weight plates and collars, 50 kg in total.',
+    price: 4500,
+  ),
+  Product(
+    id: 'wrist-wraps',
+    name: 'Wrist Wraps',
+    subtitle: 'Pair, 45 cm',
+    category: 'Bands and wraps',
+    image: 'assets/images/ph_wraps.png',
+    description:
+        'Wrist wraps with a hook-and-loop strap for extra wrist support when lifting.',
+    price: 220,
+    bestSeller: true,
+    isNew: true,
+  ),
+  Product(
+    id: 'lifting-straps',
+    name: 'Lifting Straps',
+    subtitle: 'Pair, cotton',
+    category: 'Bands and wraps',
+    image: 'assets/images/ph_wraps.png',
+    description:
+        'Cotton lifting straps to help your grip on heavy pulls.',
+    price: 180,
+  ),
+  Product(
+    id: 'knee-wraps',
+    name: 'Knee Wraps',
+    subtitle: 'Pair, 2 m',
+    category: 'Bands and wraps',
+    image: 'assets/images/ph_wraps.png',
+    description:
+        'Elastic knee wraps for squats and heavy leg days.',
+    price: 350,
   ),
 ];
 
@@ -151,6 +368,127 @@ Product productById(String id) => products.firstWhere((p) => p.id == id);
 
 List<Product> productsIn(List<String> categories) =>
     products.where((p) => categories.contains(p.category)).toList();
+
+List<Product> get bestSellers => products.where((p) => p.bestSeller).toList();
+
+List<Product> get newArrivals =>
+    products.where((p) => p.isNew).toList().reversed.toList();
+
+enum SortOption { featured, newest, priceLow, priceHigh, nameAz }
+
+String sortLabel(SortOption o) {
+  switch (o) {
+    case SortOption.featured:
+      return 'Featured';
+    case SortOption.newest:
+      return 'Newest first';
+    case SortOption.priceLow:
+      return 'Price: low to high';
+    case SortOption.priceHigh:
+      return 'Price: high to low';
+    case SortOption.nameAz:
+      return 'Name: A to Z';
+  }
+}
+
+List<Product> sortProducts(List<Product> items, SortOption o) {
+  final list = List<Product>.of(items);
+  int index(Product p) => products.indexWhere((x) => x.id == p.id);
+  switch (o) {
+    case SortOption.featured:
+      break;
+    case SortOption.newest:
+      list.sort((a, b) => index(b).compareTo(index(a)));
+      break;
+    case SortOption.priceLow:
+      list.sort((a, b) => a.price.compareTo(b.price));
+      break;
+    case SortOption.priceHigh:
+      list.sort((a, b) => b.price.compareTo(a.price));
+      break;
+    case SortOption.nameAz:
+      list.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      break;
+  }
+  return list;
+}
+
+/// "Sort by" pill. Opens a bottom sheet with the sort choices.
+class SortButton extends StatelessWidget {
+  final SortOption value;
+  final ValueChanged<SortOption> onChanged;
+
+  const SortButton({super.key, required this.value, required this.onChanged});
+
+  Future<void> _open(BuildContext context) async {
+    final picked = await showModalBottomSheet<SortOption>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 14),
+            const Text('Sort by',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 6),
+            for (final o in SortOption.values)
+              ListTile(
+                title: Text(
+                  sortLabel(o),
+                  style: TextStyle(
+                    fontWeight: o == value ? FontWeight.bold : FontWeight.normal,
+                  ),
+                ),
+                trailing: o == value
+                    ? const Icon(Icons.check_circle, color: gold)
+                    : null,
+                onTap: () => Navigator.of(ctx).pop(o),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (picked != null) onChanged(picked);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+      child: Align(
+        alignment: Alignment.centerRight,
+        child: GestureDetector(
+          onTap: () => _open(context),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: const Color(0xFFCCCCCC)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.sort, size: 20),
+                const SizedBox(width: 6),
+                Text(
+                  'Sort by: ${sortLabel(value)}',
+                  style: const TextStyle(
+                      fontSize: 13, fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class AppState extends ChangeNotifier {
   final Map<String, int> cart = {};
@@ -846,7 +1184,13 @@ class HeartButton extends StatelessWidget {
 
 class ProductCard extends StatelessWidget {
   final Product product;
-  const ProductCard({super.key, required this.product});
+
+  /// Makes the Hero tag unique when the same product appears twice on a page.
+  final String heroScope;
+
+  const ProductCard({super.key, required this.product, this.heroScope = ''});
+
+  String get heroTag => 'product-${product.id}$heroScope';
 
   @override
   Widget build(BuildContext context) {
@@ -856,7 +1200,10 @@ class ProductCard extends StatelessWidget {
 
     return GestureDetector(
       onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => ProductDetailsScreen(product: product)),
+        MaterialPageRoute(
+          builder: (_) =>
+              ProductDetailsScreen(product: product, heroTag: heroTag),
+        ),
       ),
       child: Container(
         padding: const EdgeInsets.all(10),
@@ -889,7 +1236,7 @@ class ProductCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Hero(
-                        tag: 'product-${product.id}',
+                        tag: heroTag,
                         child: Image.asset(product.image, fit: BoxFit.contain),
                       ),
                     ),

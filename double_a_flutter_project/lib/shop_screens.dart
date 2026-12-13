@@ -24,6 +24,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final bannerC = PageController(viewportFraction: 0.86);
   String query = '';
   int bannerIndex = 0;
+  SortOption searchSort = SortOption.featured;
   Timer? bannerTimer;
 
   static const banners = [
@@ -197,7 +198,15 @@ class _HomeScreenState extends State<HomeScreen> {
             child: q.isNotEmpty
                 ? (results.isEmpty
                     ? const EmptyState('No products found.')
-                    : _grid(results))
+                    : Column(
+                        children: [
+                          SortButton(
+                            value: searchSort,
+                            onChanged: (o) => setState(() => searchSort = o),
+                          ),
+                          Expanded(child: _grid(sortProducts(results, searchSort))),
+                        ],
+                      ))
                 : ListView(
                     padding: EdgeInsets.zero,
                     children: [
@@ -262,47 +271,23 @@ class _HomeScreenState extends State<HomeScreen> {
                           ],
                         ),
                       ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
-                        child: Row(
-                          children: [
-                            const Text(
-                              'Best Seller:',
-                              style: TextStyle(
-                                  fontSize: 22, fontWeight: FontWeight.bold),
-                            ),
-                            const Spacer(),
-                            GestureDetector(
-                              onTap: () => _open(ProductGridScreen(
-                                title: 'Best sellers :',
-                                items: products,
-                              )),
-                              child: const Text(
-                                'see all',
-                                style: TextStyle(
-                                  color: gold,
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+                      _sectionHeader(
+                        'Best Seller:',
+                        () => _open(ProductGridScreen(
+                          title: 'Best sellers :',
+                          items: bestSellers,
+                        )),
                       ),
-                      SizedBox(
-                        height: 330,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 8),
-                          itemCount: products.length,
-                          separatorBuilder: (_, __) => const SizedBox(width: 12),
-                          itemBuilder: (_, i) => SizedBox(
-                            width: 170,
-                            child: ProductCard(product: products[i]),
-                          ),
-                        ),
+                      _productRow(bestSellers, 'best'),
+                      _sectionHeader(
+                        'New Arrivals:',
+                        () => _open(ProductGridScreen(
+                          title: 'New arrivals :',
+                          items: newArrivals,
+                        )),
                       ),
+                      _productRow(newArrivals, 'new'),
+                      const SizedBox(height: 12),
                     ],
                   ),
           ),
@@ -311,6 +296,44 @@ class _HomeScreenState extends State<HomeScreen> {
       bottomNavigationBar: const BottomBar(index: 0),
     );
   }
+
+  Widget _sectionHeader(String title, VoidCallback onSeeAll) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
+        child: Row(
+          children: [
+            Text(
+              title,
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            ),
+            const Spacer(),
+            GestureDetector(
+              onTap: onSeeAll,
+              child: const Text(
+                'see all',
+                style: TextStyle(
+                  color: gold,
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+
+  Widget _productRow(List<Product> items, String scope) => SizedBox(
+        height: 330,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          itemCount: items.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 12),
+          itemBuilder: (_, i) => SizedBox(
+            width: 170,
+            child: ProductCard(product: items[i], heroScope: scope),
+          ),
+        ),
+      );
 
   Widget _grid(List<Product> items) => GridView.builder(
         padding: const EdgeInsets.all(16),
@@ -362,28 +385,47 @@ class _CategoryIcon extends StatelessWidget {
 // Lists
 // ---------------------------------------------------------------------------
 
-class ProductGridScreen extends StatelessWidget {
+class ProductGridScreen extends StatefulWidget {
   final String title;
   final List<Product> items;
 
   const ProductGridScreen({super.key, required this.title, required this.items});
 
   @override
+  State<ProductGridScreen> createState() => _ProductGridScreenState();
+}
+
+class _ProductGridScreenState extends State<ProductGridScreen> {
+  SortOption sort = SortOption.featured;
+
+  @override
   Widget build(BuildContext context) {
+    final items = sortProducts(widget.items, sort);
     return PageShell(
-      title: title,
+      title: widget.title,
       child: items.isEmpty
           ? const EmptyState('Products coming soon.')
-          : GridView.builder(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-              itemCount: items.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                childAspectRatio: 0.58,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-              ),
-              itemBuilder: (_, i) => ProductCard(product: items[i]),
+          : Column(
+              children: [
+                SortButton(
+                  value: sort,
+                  onChanged: (o) => setState(() => sort = o),
+                ),
+                Expanded(
+                  child: GridView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                    itemCount: items.length,
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      childAspectRatio: 0.58,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                    ),
+                    itemBuilder: (_, i) => ProductCard(product: items[i]),
+                  ),
+                ),
+              ],
             ),
     );
   }
@@ -399,73 +441,99 @@ class OffersScreen extends StatelessWidget {
   }
 }
 
-class FreeSampleScreen extends StatelessWidget {
+class FreeSampleScreen extends StatefulWidget {
   const FreeSampleScreen({super.key});
 
   @override
+  State<FreeSampleScreen> createState() => _FreeSampleScreenState();
+}
+
+class _FreeSampleScreenState extends State<FreeSampleScreen> {
+  SortOption sort = SortOption.featured;
+
+  @override
   Widget build(BuildContext context) {
-    final items = products.where((p) => p.freeSample).toList();
+    final items = sortProducts(
+        products.where((p) => p.freeSample).toList(), sort);
     return PageShell(
       title: 'Order free sample:',
       child: items.isEmpty
           ? const EmptyState('No samples available right now.')
-          : ListView.separated(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-              itemCount: items.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 12),
-              itemBuilder: (_, i) {
-                final p = items[i];
-                return Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: const Color(0xFFD9D9D9)),
-                  ),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: 90,
-                        height: 110,
-                        child: Image.asset(p.image, fit: BoxFit.contain),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+          : Column(
+              children: [
+                SortButton(
+                  value: sort,
+                  onChanged: (o) => setState(() => sort = o),
+                ),
+                Expanded(
+                  child: ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                    itemCount: items.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 12),
+                    itemBuilder: (_, i) {
+                      final p = items[i];
+                      return Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: const Color(0xFFD9D9D9)),
+                        ),
+                        child: Row(
                           children: [
-                            Text(p.name,
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.bold, fontSize: 16)),
-                            Text(p.subtitle),
-                            const SizedBox(height: 6),
-                            const Stars(size: 20),
-                            const SizedBox(height: 8),
                             SizedBox(
-                              height: 36,
-                              child: FilledButton(
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: ink,
-                                  shape: const StadiumBorder(),
-                                ),
-                                onPressed: () => showMsg(context,
-                                    'Sample request received. We will contact you.'),
-                                child: const Text('Order sample'),
+                              width: 90,
+                              height: 110,
+                              child: Image.asset(p.image, fit: BoxFit.contain),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(p.name,
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 16)),
+                                  Text(p.subtitle),
+                                  const SizedBox(height: 6),
+                                  const Stars(size: 20),
+                                  const SizedBox(height: 8),
+                                  SizedBox(
+                                    height: 36,
+                                    child: FilledButton(
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor: ink,
+                                        shape: const StadiumBorder(),
+                                      ),
+                                      onPressed: () => showMsg(context,
+                                          'Sample request received. We will contact you.'),
+                                      child: const Text('Order sample'),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
                         ),
-                      ),
-                    ],
+                      );
+                    },
                   ),
-                );
-              },
+                ),
+              ],
             ),
     );
   }
 }
 
-class FavouritesScreen extends StatelessWidget {
+class FavouritesScreen extends StatefulWidget {
   const FavouritesScreen({super.key});
+
+  @override
+  State<FavouritesScreen> createState() => _FavouritesScreenState();
+}
+
+class _FavouritesScreenState extends State<FavouritesScreen> {
+  SortOption sort = SortOption.featured;
 
   @override
   Widget build(BuildContext context) {
@@ -475,56 +543,70 @@ class FavouritesScreen extends StatelessWidget {
       child: ListenableBuilder(
         listenable: app,
         builder: (context, _) {
-          final items = products.where((p) => app.isFav(p.id)).toList();
+          final items = sortProducts(
+              products.where((p) => app.isFav(p.id)).toList(), sort);
           if (items.isEmpty) {
             return const EmptyState(
-                'No favourites yet. Tap the heart on a product to save it.');
+              'No favourites yet. Tap the heart on a product to save it.',
+              icon: Icons.favorite_border,
+            );
           }
-          return ListView.separated(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-            itemCount: items.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 12),
-            itemBuilder: (_, i) {
-              final p = items[i];
-              return GestureDetector(
-                onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => ProductDetailsScreen(product: p))),
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: const Color(0xFFD9D9D9)),
-                  ),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: 90,
-                        height: 110,
-                        child: Image.asset(p.image, fit: BoxFit.contain),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+          return Column(
+            children: [
+              SortButton(
+                value: sort,
+                onChanged: (o) => setState(() => sort = o),
+              ),
+              Expanded(
+                child: ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                  itemCount: items.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 12),
+                  itemBuilder: (_, i) {
+                    final p = items[i];
+                    return GestureDetector(
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => ProductDetailsScreen(product: p))),
+                      child: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: const Color(0xFFD9D9D9)),
+                        ),
+                        child: Row(
                           children: [
-                            Text(p.name,
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.bold, fontSize: 16)),
-                            const SizedBox(height: 4),
-                            Text(p.subtitle),
-                            const SizedBox(height: 4),
-                            PriceText(p, size: 16),
-                            const SizedBox(height: 4),
-                            const Stars(size: 20),
+                            SizedBox(
+                              width: 90,
+                              height: 110,
+                              child: Image.asset(p.image, fit: BoxFit.contain),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(p.name,
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 16)),
+                                  const SizedBox(height: 4),
+                                  Text(p.subtitle),
+                                  const SizedBox(height: 4),
+                                  PriceText(p, size: 16),
+                                  const SizedBox(height: 4),
+                                  const Stars(size: 20),
+                                ],
+                              ),
+                            ),
+                            HeartButton(p.id),
                           ],
                         ),
                       ),
-                      HeartButton(p.id),
-                    ],
-                  ),
+                    );
+                  },
                 ),
-              );
-            },
+              ),
+            ],
           );
         },
       ),
@@ -603,7 +685,8 @@ class CategoriesScreen extends StatelessWidget {
 
 class ProductDetailsScreen extends StatefulWidget {
   final Product product;
-  const ProductDetailsScreen({super.key, required this.product});
+  final String? heroTag;
+  const ProductDetailsScreen({super.key, required this.product, this.heroTag});
 
   @override
   State<ProductDetailsScreen> createState() => _ProductDetailsScreenState();
@@ -657,7 +740,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(40, 6, 40, 24),
                       child: Hero(
-                        tag: 'product-${p.id}',
+                        tag: widget.heroTag ?? 'product-${p.id}',
                         child: Image.asset(p.image, fit: BoxFit.contain),
                       ),
                     ),
