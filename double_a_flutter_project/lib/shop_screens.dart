@@ -1,0 +1,1347 @@
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+
+import 'core.dart';
+import 'info_screens.dart';
+
+// ---------------------------------------------------------------------------
+// Home
+// ---------------------------------------------------------------------------
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final searchC = TextEditingController();
+  final bannerC = PageController(viewportFraction: 0.86);
+  String query = '';
+
+  static const banners = [
+    'assets/images/banner_train.jpg',
+    'assets/images/banner_fuel.jpg',
+    'assets/images/banner_style.jpg',
+  ];
+
+  @override
+  void dispose() {
+    searchC.dispose();
+    bannerC.dispose();
+    super.dispose();
+  }
+
+  void _open(Widget page) =>
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+
+  @override
+  Widget build(BuildContext context) {
+    final q = query.trim().toLowerCase();
+    final results = q.isEmpty
+        ? <Product>[]
+        : products
+            .where((p) =>
+                p.name.toLowerCase().contains(q) ||
+                p.category.toLowerCase().contains(q))
+            .toList();
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      drawer: const AppDrawer(),
+      body: Column(
+        children: [
+          Container(
+            color: Colors.black,
+            child: SafeArea(
+              bottom: false,
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+                    child: Row(
+                      children: [
+                        Builder(
+                          builder: (ctx) => IconButton(
+                            onPressed: () => Scaffold.of(ctx).openDrawer(),
+                            icon: const Icon(Icons.menu, color: Colors.white),
+                          ),
+                        ),
+                        const Spacer(),
+                        const Text(
+                          'Double ',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 24,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const Text(
+                          'A',
+                          style: TextStyle(
+                            color: gold,
+                            fontSize: 24,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const Spacer(),
+                        IconButton(
+                          onPressed: () => _open(const NotificationsScreen()),
+                          icon: const Icon(Icons.notifications,
+                              color: Colors.white),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(28, 4, 28, 12),
+                    child: TextField(
+                      controller: searchC,
+                      onChanged: (v) => setState(() => query = v),
+                      style: const TextStyle(color: Colors.white),
+                      cursorColor: gold,
+                      decoration: InputDecoration(
+                        hintText: 'Search',
+                        hintStyle: const TextStyle(color: Colors.white70),
+                        suffixIcon: query.isEmpty
+                            ? const Icon(Icons.search, color: Colors.white)
+                            : IconButton(
+                                onPressed: () {
+                                  searchC.clear();
+                                  setState(() => query = '');
+                                },
+                                icon: const Icon(Icons.close,
+                                    color: Colors.white),
+                              ),
+                        contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 18, vertical: 8),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(30),
+                          borderSide:
+                              const BorderSide(color: Colors.white, width: 1.4),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(30),
+                          borderSide: const BorderSide(color: gold, width: 1.6),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (q.isEmpty)
+                    SizedBox(
+                      height: 150,
+                      child: PageView.builder(
+                        controller: bannerC,
+                        itemCount: banners.length,
+                        itemBuilder: (_, i) => Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 5),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(14),
+                            child: Image.asset(banners[i], fit: BoxFit.cover),
+                          ),
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 12),
+                ],
+              ),
+            ),
+          ),
+          Expanded(
+            child: q.isNotEmpty
+                ? (results.isEmpty
+                    ? const EmptyState('No products found.')
+                    : _grid(results))
+                : ListView(
+                    padding: EdgeInsets.zero,
+                    children: [
+                      const SizedBox(height: 14),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          _CategoryIcon(
+                            'assets/images/cat_wraps.jpg',
+                            'Gear',
+                            () => _open(const CategoriesScreen()),
+                          ),
+                          _CategoryIcon(
+                            'assets/images/cat_shirt.jpg',
+                            'Gym Wear',
+                            () => _open(ProductGridScreen(
+                              title: 'Gym Wear:',
+                              items: productsIn(['Gym Wear']),
+                            )),
+                          ),
+                          _CategoryIcon(
+                            'assets/images/cat_barbell.jpg',
+                            'Offers',
+                            () => _open(const OffersScreen()),
+                          ),
+                          _CategoryIcon(
+                            'assets/images/cat_supplements.jpg',
+                            'Supplements',
+                            () => _open(ProductGridScreen(
+                              title: 'Supplements:',
+                              items: productsIn(['Whey protein', 'Creatine']),
+                            )),
+                          ),
+                        ],
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
+                        child: Row(
+                          children: [
+                            const Text(
+                              'Best Seller:',
+                              style: TextStyle(
+                                  fontSize: 22, fontWeight: FontWeight.bold),
+                            ),
+                            const Spacer(),
+                            GestureDetector(
+                              onTap: () => _open(ProductGridScreen(
+                                title: 'Best sellers :',
+                                items: products,
+                              )),
+                              child: const Text(
+                                'see all',
+                                style: TextStyle(
+                                  color: gold,
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      SizedBox(
+                        height: 330,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 8),
+                          itemCount: products.length,
+                          separatorBuilder: (_, __) => const SizedBox(width: 12),
+                          itemBuilder: (_, i) => SizedBox(
+                            width: 170,
+                            child: ProductCard(product: products[i]),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+        ],
+      ),
+      bottomNavigationBar: const BottomBar(index: 0),
+    );
+  }
+
+  Widget _grid(List<Product> items) => GridView.builder(
+        padding: const EdgeInsets.all(16),
+        itemCount: items.length,
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          childAspectRatio: 0.58,
+          crossAxisSpacing: 12,
+          mainAxisSpacing: 12,
+        ),
+        itemBuilder: (_, i) => ProductCard(product: items[i]),
+      );
+}
+
+class _CategoryIcon extends StatelessWidget {
+  final String image, label;
+  final VoidCallback onTap;
+
+  const _CategoryIcon(this.image, this.label, this.onTap);
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        children: [
+          Container(
+            width: 58,
+            height: 58,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              boxShadow: const [
+                BoxShadow(
+                    color: Colors.black26, blurRadius: 6, offset: Offset(0, 2)),
+              ],
+            ),
+            child: ClipOval(child: Image.asset(image, fit: BoxFit.cover)),
+          ),
+          const SizedBox(height: 6),
+          Text(label, style: const TextStyle(fontSize: 11)),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Lists
+// ---------------------------------------------------------------------------
+
+class ProductGridScreen extends StatelessWidget {
+  final String title;
+  final List<Product> items;
+
+  const ProductGridScreen({super.key, required this.title, required this.items});
+
+  @override
+  Widget build(BuildContext context) {
+    return PageShell(
+      title: title,
+      child: items.isEmpty
+          ? const EmptyState('Nothing here yet.')
+          : GridView.builder(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+              itemCount: items.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                childAspectRatio: 0.58,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+              ),
+              itemBuilder: (_, i) => ProductCard(product: items[i]),
+            ),
+    );
+  }
+}
+
+class OffersScreen extends StatelessWidget {
+  const OffersScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final items = products.where((p) => p.oldPrice != null).toList();
+    return ProductGridScreen(title: 'Exclusive Offers:', items: items);
+  }
+}
+
+class FreeSampleScreen extends StatelessWidget {
+  const FreeSampleScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final items = products.where((p) => p.freeSample).toList();
+    return PageShell(
+      title: 'Order free sample:',
+      child: items.isEmpty
+          ? const EmptyState('No samples available right now.')
+          : ListView.separated(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+              itemCount: items.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 12),
+              itemBuilder: (_, i) {
+                final p = items[i];
+                return Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: const Color(0xFFD9D9D9)),
+                  ),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 90,
+                        height: 110,
+                        child: Image.asset(p.image, fit: BoxFit.contain),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(p.name,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold, fontSize: 16)),
+                            Text(p.subtitle),
+                            const SizedBox(height: 6),
+                            const Stars(size: 20),
+                            const SizedBox(height: 8),
+                            SizedBox(
+                              height: 36,
+                              child: FilledButton(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: ink,
+                                  shape: const StadiumBorder(),
+                                ),
+                                onPressed: () => showMsg(context,
+                                    'Sample request received. We will contact you.'),
+                                child: const Text('Order sample'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+    );
+  }
+}
+
+class FavouritesScreen extends StatelessWidget {
+  const FavouritesScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return PageShell(
+      title: 'Favourites:',
+      navIndex: 3,
+      child: ListenableBuilder(
+        listenable: app,
+        builder: (context, _) {
+          final items = products.where((p) => app.isFav(p.id)).toList();
+          if (items.isEmpty) {
+            return const EmptyState(
+                'No favourites yet. Tap the heart on a product to save it.');
+          }
+          return ListView.separated(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+            itemCount: items.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 12),
+            itemBuilder: (_, i) {
+              final p = items[i];
+              return GestureDetector(
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => ProductDetailsScreen(product: p))),
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: const Color(0xFFD9D9D9)),
+                  ),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 90,
+                        height: 110,
+                        child: Image.asset(p.image, fit: BoxFit.contain),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(p.name,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold, fontSize: 16)),
+                            const SizedBox(height: 4),
+                            Text(p.subtitle),
+                            const SizedBox(height: 4),
+                            PriceText(p, size: 16),
+                            const SizedBox(height: 4),
+                            const Stars(size: 20),
+                          ],
+                        ),
+                      ),
+                      HeartButton(p.id),
+                    ],
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+class CategoriesScreen extends StatelessWidget {
+  const CategoriesScreen({super.key});
+
+  static const names = [
+    'Creatine',
+    'Whey protein',
+    'Pre-workout',
+    'Carb',
+    'Mass gainer',
+    'Vitamins',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return PageShell(
+      title: 'Categories :',
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+        children: [
+          for (final n in names)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Material(
+                color: Colors.white,
+                elevation: 3,
+                shadowColor: Colors.black26,
+                borderRadius: BorderRadius.circular(22),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(22),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => ProductGridScreen(
+                      title: '$n :',
+                      items: productsIn([n]),
+                    ),
+                  )),
+                  child: SizedBox(
+                    height: 50,
+                    child: Center(
+                      child: Text(
+                        n,
+                        style: const TextStyle(
+                            fontSize: 20, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          const SizedBox(height: 4),
+          GoldButton(
+            label: 'Order free sample',
+            height: 52,
+            fontSize: 18,
+            onPressed: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const FreeSampleScreen())),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Product details
+// ---------------------------------------------------------------------------
+
+class ProductDetailsScreen extends StatefulWidget {
+  final Product product;
+  const ProductDetailsScreen({super.key, required this.product});
+
+  @override
+  State<ProductDetailsScreen> createState() => _ProductDetailsScreenState();
+}
+
+class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
+  int qty = 1;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.product;
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Row(
+                children: [
+                  SoftIconButton(
+                    icon: Icons.arrow_back,
+                    onTap: () => Navigator.of(context).pop(),
+                  ),
+                  const Spacer(),
+                  SoftIconButton(
+                    icon: Icons.shopping_cart_outlined,
+                    onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const CartScreen())),
+                  ),
+                  const SizedBox(width: 12),
+                  HeartButton(p.id),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Image.asset(p.image, fit: BoxFit.contain),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Text('Description:',
+                          style: TextStyle(
+                              fontSize: 24, fontWeight: FontWeight.bold)),
+                      const Spacer(),
+                      const Stars(size: 24),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(p.description,
+                      style: const TextStyle(
+                          fontSize: 13, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      const Text('Price: ', style: TextStyle(fontSize: 18)),
+                      Text('${p.price} EGP',
+                          style: const TextStyle(
+                              color: gold,
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold)),
+                      const Spacer(),
+                      QtyControl(
+                        qty: qty,
+                        onMinus: () => setState(() => qty = max(1, qty - 1)),
+                        onPlus: () => setState(() => qty = min(99, qty + 1)),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: GoldButton(
+                          label: 'Buy now',
+                          height: 52,
+                          fontSize: 20,
+                          onPressed: () {
+                            app.add(p.id, qty);
+                            Navigator.of(context).push(MaterialPageRoute(
+                                builder: (_) => const CartScreen()));
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: GoldButton(
+                          label: 'add to cart',
+                          height: 52,
+                          fontSize: 20,
+                          onPressed: () {
+                            app.add(p.id, qty);
+                            showMsg(context, 'Added to cart');
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: const BottomBar(),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Cart
+// ---------------------------------------------------------------------------
+
+class CartScreen extends StatefulWidget {
+  const CartScreen({super.key});
+
+  @override
+  State<CartScreen> createState() => _CartScreenState();
+}
+
+class _CartScreenState extends State<CartScreen> {
+  final promoC = TextEditingController();
+
+  @override
+  void dispose() {
+    promoC.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PageShell(
+      title: 'My Cart :',
+      navIndex: 1,
+      bell: false,
+      child: ListenableBuilder(
+        listenable: app,
+        builder: (context, _) {
+          final ids = app.cart.keys.toList();
+          if (ids.isEmpty) return const EmptyState('Your cart is empty.');
+          return Column(
+            children: [
+              Expanded(
+                child: ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  itemCount: ids.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  itemBuilder: (_, i) {
+                    final p = productById(ids[i]);
+                    final n = app.cart[p.id] ?? 0;
+                    return Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: const Color(0xFFD9D9D9)),
+                      ),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: 70,
+                            height: 90,
+                            child: Image.asset(p.image, fit: BoxFit.contain),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(p.name,
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.w600)),
+                                Text(p.subtitle,
+                                    style: const TextStyle(fontSize: 12)),
+                                const SizedBox(height: 4),
+                                Text('${p.price * n} EGP',
+                                    style: const TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.bold)),
+                                const SizedBox(height: 6),
+                                QtyControl(
+                                  qty: n,
+                                  onMinus: () => app.removeOne(p.id),
+                                  onPlus: () => app.add(p.id),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () => app.removeAll(p.id),
+                            icon: const Icon(Icons.delete_outline),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: LightField(
+                            hint: 'Enter promo code',
+                            controller: promoC,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        SizedBox(
+                          height: 48,
+                          child: FilledButton(
+                            style: FilledButton.styleFrom(
+                                backgroundColor: gold,
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14))),
+                            onPressed: () {
+                              final ok = app.applyPromo(promoC.text);
+                              showMsg(context,
+                                  ok ? 'Promo code applied' : 'Invalid promo code');
+                            },
+                            child: const Text('Apply'),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    SummaryRow('Subtotal:', '${app.subtotal} EGP'),
+                    if (app.discount > 0)
+                      SummaryRow('Promo discount:', '-${app.discount} EGP'),
+                    SummaryRow(
+                        'Shipping:',
+                        app.standardShipping == 0
+                            ? 'FREE'
+                            : '${app.standardShipping} EGP'),
+                    const Divider(color: Colors.black),
+                    SummaryRow('Total:', '${app.total} EGP', bold: true),
+                    const SizedBox(height: 10),
+                    GoldButton(
+                      label: 'Proceed to checkout',
+                      height: 54,
+                      fontSize: 19,
+                      onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                              builder: (_) => const CheckoutShippingScreen())),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Checkout (3 steps)
+// ---------------------------------------------------------------------------
+
+class CheckoutData {
+  static bool express = false;
+  static String payment = 'Cash On Delivery (COD)';
+
+  static int get shipping =>
+      express ? expressShippingFee : app.standardShipping;
+
+  static int get total => app.subtotal - app.discount + shipping;
+}
+
+class _StepBar extends StatelessWidget {
+  final int step;
+  final String label;
+
+  const _StepBar(this.step, this.label);
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Row(
+          children: List.generate(
+            3,
+            (i) => Expanded(
+              child: Container(
+                height: 4,
+                margin: const EdgeInsets.symmetric(horizontal: 6),
+                decoration: BoxDecoration(
+                  color: i < step ? gold : const Color(0xFFDDDDDD),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text('Step $step of 3 : $label'),
+      ],
+    );
+  }
+}
+
+Widget _optionTile({
+  required String title,
+  String? subtitle,
+  String? trailing,
+  required bool selected,
+  required VoidCallback onTap,
+}) {
+  return GestureDetector(
+    onTap: onTap,
+    child: Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: selected ? gold : const Color(0xFFBBBBBB),
+          width: selected ? 2 : 1,
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.bold, fontSize: 16)),
+                if (subtitle != null)
+                  Text(subtitle, style: const TextStyle(fontSize: 12)),
+              ],
+            ),
+          ),
+          if (trailing != null)
+            Text(trailing,
+                style:
+                    const TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
+        ],
+      ),
+    ),
+  );
+}
+
+class CheckoutShippingScreen extends StatefulWidget {
+  const CheckoutShippingScreen({super.key});
+
+  @override
+  State<CheckoutShippingScreen> createState() => _CheckoutShippingScreenState();
+}
+
+class _CheckoutShippingScreenState extends State<CheckoutShippingScreen> {
+  late final nameC = TextEditingController(text: Prefs.get(pk('fullName')));
+  late final phoneC = TextEditingController(text: Prefs.get(pk('phone')));
+  late final addressC = TextEditingController(text: Prefs.get(pk('address')));
+
+  @override
+  void dispose() {
+    nameC.dispose();
+    phoneC.dispose();
+    addressC.dispose();
+    super.dispose();
+  }
+
+  Future<void> next() async {
+    if (nameC.text.trim().isEmpty ||
+        phoneC.text.trim().isEmpty ||
+        addressC.text.trim().isEmpty) {
+      showMsg(context, 'Please enter your name, phone and address.');
+      return;
+    }
+    await Prefs.set(pk('fullName'), nameC.text.trim());
+    await Prefs.set(pk('phone'), phoneC.text.trim());
+    await Prefs.set(pk('address'), addressC.text.trim());
+    if (!mounted) return;
+    Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const CheckoutPaymentScreen()));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PageShell(
+      title: 'Checkout',
+      centerTitle: true,
+      bell: false,
+      showNav: false,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+        children: [
+          const _StepBar(1, 'Shipping'),
+          const SizedBox(height: 14),
+          const Text('Shipping Address:',
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 10),
+          LightField(hint: 'Full name', controller: nameC, icon: Icons.person_outline),
+          const SizedBox(height: 10),
+          LightField(
+              hint: 'Phone number',
+              controller: phoneC,
+              keyboard: TextInputType.phone,
+              icon: Icons.phone),
+          const SizedBox(height: 10),
+          LightField(
+              hint: 'Address',
+              controller: addressC,
+              maxLines: 2,
+              icon: Icons.location_on_outlined),
+          const SizedBox(height: 18),
+          const Text('Delivery Methods :',
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 10),
+          _optionTile(
+            title: 'Standard Delivery :',
+            subtitle: '2-3 Business Days',
+            trailing: app.standardShipping == 0
+                ? 'FREE'
+                : '${app.standardShipping} EGP',
+            selected: !CheckoutData.express,
+            onTap: () => setState(() => CheckoutData.express = false),
+          ),
+          _optionTile(
+            title: 'Express Delivery :',
+            subtitle: 'Next day',
+            trailing: '$expressShippingFee EGP',
+            selected: CheckoutData.express,
+            onTap: () => setState(() => CheckoutData.express = true),
+          ),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFBBBBBB)),
+            ),
+            child: Column(
+              children: [
+                SummaryRow('Subtotal:', '${app.subtotal} EGP'),
+                SummaryRow(
+                    'Shipping:',
+                    CheckoutData.shipping == 0
+                        ? 'FREE'
+                        : '${CheckoutData.shipping} EGP'),
+                const Divider(color: Colors.black),
+                SummaryRow('Total:', '${CheckoutData.total} EGP', bold: true),
+                const SizedBox(height: 8),
+                GoldButton(
+                    label: 'Proceed to payment',
+                    height: 52,
+                    fontSize: 19,
+                    onPressed: next),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class CheckoutPaymentScreen extends StatefulWidget {
+  const CheckoutPaymentScreen({super.key});
+
+  @override
+  State<CheckoutPaymentScreen> createState() => _CheckoutPaymentScreenState();
+}
+
+class _CheckoutPaymentScreenState extends State<CheckoutPaymentScreen> {
+  final promoC = TextEditingController();
+
+  @override
+  void dispose() {
+    promoC.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PageShell(
+      title: 'Payment',
+      centerTitle: true,
+      bell: false,
+      showNav: false,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+        children: [
+          const _StepBar(2, 'Payment'),
+          const SizedBox(height: 14),
+          const Text('Select Payment Method :',
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 10),
+          _optionTile(
+            title: 'Cash On Delivery (COD)',
+            selected: CheckoutData.payment == 'Cash On Delivery (COD)',
+            onTap: () => setState(
+                () => CheckoutData.payment = 'Cash On Delivery (COD)'),
+          ),
+          _optionTile(
+            title: 'Credit / Debit Card',
+            subtitle: 'Online card payment is coming soon',
+            selected: false,
+            onTap: () => showMsg(context, 'Card payment is coming soon.'),
+          ),
+          _optionTile(
+            title: 'Instapay / Digital Wallet',
+            subtitle: 'Coming soon',
+            selected: false,
+            onTap: () => showMsg(context, 'Instapay and wallets are coming soon.'),
+          ),
+          const SizedBox(height: 10),
+          const Text('Promo Code :',
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                  child: LightField(
+                      hint: app.promo == null ? 'Enter promo code' : 'Applied: ${app.promo}',
+                      controller: promoC)),
+              const SizedBox(width: 10),
+              SizedBox(
+                height: 48,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                      backgroundColor: gold,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14))),
+                  onPressed: () {
+                    final ok = app.applyPromo(promoC.text);
+                    setState(() {});
+                    showMsg(context, ok ? 'Promo code applied' : 'Invalid promo code');
+                  },
+                  child: const Text('Apply'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFBBBBBB)),
+            ),
+            child: Column(
+              children: [
+                SummaryRow('Total:', '${CheckoutData.total} EGP', bold: true),
+                const SizedBox(height: 8),
+                GoldButton(
+                  label: 'Review Order',
+                  height: 52,
+                  fontSize: 19,
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => const CheckoutReviewScreen())),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class CheckoutReviewScreen extends StatelessWidget {
+  const CheckoutReviewScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final ids = app.cart.keys.toList();
+    final name = Prefs.get(pk('fullName'));
+    final address = Prefs.get(pk('address'));
+
+    return PageShell(
+      title: 'Order Review',
+      centerTitle: true,
+      bell: false,
+      showNav: false,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+        children: [
+          const _StepBar(3, 'Review'),
+          const SizedBox(height: 14),
+          Text('Items : (${app.cartCount})',
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFBBBBBB)),
+            ),
+            child: Column(
+              children: [
+                for (final id in ids)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                            width: 40,
+                            height: 50,
+                            child: Image.asset(productById(id).image,
+                                fit: BoxFit.contain)),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                              '${productById(id).name}  x${app.cart[id]}',
+                              style: const TextStyle(fontWeight: FontWeight.w600)),
+                        ),
+                        Text('${productById(id).price * (app.cart[id] ?? 0)} EGP',
+                            style: const TextStyle(fontWeight: FontWeight.bold)),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          _infoBox('Shipping To :', '$name\n$address'),
+          const SizedBox(height: 12),
+          _infoBox('Payment Method :', CheckoutData.payment),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFBBBBBB)),
+            ),
+            child: Column(
+              children: [
+                SummaryRow('Subtotal:', '${app.subtotal} EGP'),
+                SummaryRow(
+                    'Shipping:',
+                    CheckoutData.shipping == 0
+                        ? 'FREE'
+                        : '${CheckoutData.shipping} EGP'),
+                SummaryRow('Promo Discount', '${app.discount} EGP'),
+                const Divider(color: Colors.black),
+                SummaryRow('Estimated Total:', '${CheckoutData.total} EGP',
+                    bold: true),
+                const SizedBox(height: 8),
+                GoldButton(
+                  label: 'Place Order',
+                  height: 52,
+                  fontSize: 19,
+                  onPressed: ids.isEmpty
+                      ? null
+                      : () {
+                          final total = CheckoutData.total;
+                          final method = CheckoutData.payment;
+                          final number =
+                              'DA-${100000 + Random().nextInt(899999)}';
+                          app.clearCart();
+                          Navigator.of(context).pushAndRemoveUntil(
+                            MaterialPageRoute(
+                              builder: (_) => OrderConfirmedScreen(
+                                  number: number, total: total, method: method),
+                            ),
+                            (r) => r.isFirst,
+                          );
+                        },
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _infoBox(String title, String body) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFBBBBBB)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title,
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 4),
+          Text(body),
+        ],
+      ),
+    );
+  }
+}
+
+class OrderConfirmedScreen extends StatelessWidget {
+  final String number, method;
+  final int total;
+
+  const OrderConfirmedScreen({
+    super.key,
+    required this.number,
+    required this.total,
+    required this.method,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final from = DateTime.now().add(Duration(days: CheckoutData.express ? 1 : 3));
+    final to = DateTime.now().add(Duration(days: CheckoutData.express ? 1 : 5));
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+          child: Column(
+            children: [
+              const Text('Order Confirmed',
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+              const Spacer(),
+              Container(
+                width: 120,
+                height: 120,
+                decoration: BoxDecoration(
+                  color: gold,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                        color: gold.withOpacity(0.45),
+                        blurRadius: 40,
+                        spreadRadius: 12),
+                  ],
+                ),
+                child: const Icon(Icons.check, color: Colors.white, size: 70),
+              ),
+              const SizedBox(height: 30),
+              const Text('Order Placed Successfully',
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 12),
+              Text(
+                'Thanks For Your Shopping With Double A!\nYour Order #$number Has Been Placed',
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 24),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: const Color(0xFFBBBBBB)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.local_shipping_outlined, size: 34),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Estimated Delivery :'),
+                          Text(
+                            '${shortDate(from).toUpperCase()} - ${shortDate(to).toUpperCase()}',
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: const Color(0xFFBBBBBB)),
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        const Text('Total :',
+                            style: TextStyle(
+                                fontSize: 22, fontWeight: FontWeight.bold)),
+                        const Spacer(),
+                        Text('$total EGP',
+                            style: const TextStyle(
+                                fontSize: 22, fontWeight: FontWeight.bold)),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        const Text('Paid Via :'),
+                        const Spacer(),
+                        Text(method),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const Spacer(),
+              GoldButton(
+                label: 'Continue Shopping',
+                onPressed: () =>
+                    Navigator.of(context).popUntil((r) => r.isFirst),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

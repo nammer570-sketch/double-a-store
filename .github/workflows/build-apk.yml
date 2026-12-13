@@ -3,7 +3,7 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, firebase-setup]
+    branches: [main, firebase-setup, design-ui]
 
 permissions:
   contents: read
