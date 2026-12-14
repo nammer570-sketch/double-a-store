@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'info_screens.dart';
+import 'orders.dart';
 import 'shop_screens.dart';
 
 // ---------------------------------------------------------------------------
@@ -1190,6 +1191,7 @@ class AppDrawer extends StatelessWidget {
       _DrawerItem(Icons.card_giftcard, 'Free Sample', () => const FreeSampleScreen()),
       _DrawerItem(Icons.favorite_border, 'Favourites', () => const FavouritesScreen()),
       _DrawerItem(Icons.shopping_cart_outlined, 'My Cart', () => const CartScreen()),
+      _DrawerItem(Icons.receipt_long, 'My Orders', () => const MyOrdersScreen()),
       _DrawerItem(Icons.person_outline, 'Profile', () => const ProfileScreen()),
       _DrawerItem(Icons.payment, 'Payment Methods', () => const PaymentMethodsScreen()),
       _DrawerItem(Icons.replay, 'Return Policy', () => const ReturnPolicyScreen()),

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import 'core.dart';
 import 'info_screens.dart';
+import 'orders.dart';
 
 // ---------------------------------------------------------------------------
 // Home
@@ -1470,13 +1471,32 @@ class CheckoutReviewScreen extends StatelessWidget {
                   fontSize: 19,
                   onPressed: ids.isEmpty
                       ? null
-                      : () {
+                      : () async {
                           final total = CheckoutData.total;
                           final method = CheckoutData.payment;
                           final number =
                               'DA-${100000 + Random().nextInt(899999)}';
+                          final nav = Navigator.of(context);
+                          showDialog(
+                            context: context,
+                            barrierDismissible: false,
+                            builder: (_) => const Center(
+                                child: CircularProgressIndicator()),
+                          );
+                          final error = await saveOrder(
+                            number: number,
+                            payment: method,
+                            express: CheckoutData.express,
+                            shipping: CheckoutData.shipping,
+                            total: total,
+                          );
+                          nav.pop();
+                          if (error != null) {
+                            if (context.mounted) showMsg(context, error);
+                            return;
+                          }
                           app.clearCart();
-                          Navigator.of(context).pushAndRemoveUntil(
+                          nav.pushAndRemoveUntil(
                             MaterialPageRoute(
                               builder: (_) => OrderConfirmedScreen(
                                   number: number, total: total, method: method),
