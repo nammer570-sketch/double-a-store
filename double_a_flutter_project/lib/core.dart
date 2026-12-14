@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'info_screens.dart';
@@ -89,6 +90,9 @@ String pk(String key) {
 Future<void> logout(BuildContext context) async {
   Navigator.of(context).popUntil((r) => r.isFirst);
   app.reset();
+  try {
+    await GoogleSignIn().signOut();
+  } catch (_) {}
   await FirebaseAuth.instance.signOut();
 }
 

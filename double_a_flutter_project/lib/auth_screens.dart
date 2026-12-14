@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import 'core.dart';
 
@@ -109,8 +110,20 @@ class _AuthScreenState extends State<AuthScreen> {
     if (busy) return;
     setState(() => busy = true);
     try {
-      final provider = GoogleAuthProvider()..addScope('email');
-      await FirebaseAuth.instance.signInWithProvider(provider);
+      final google = GoogleSignIn(
+        serverClientId:
+            '751205429812-qd5aj4ap9pga6brp0fl1jm8gr8mm6dem.apps.googleusercontent.com',
+        scopes: ['email'],
+      );
+      await google.signOut();
+      final account = await google.signIn();
+      if (account == null) return; // the user closed the account picker
+      final tokens = await account.authentication;
+      final credential = GoogleAuthProvider.credential(
+        accessToken: tokens.accessToken,
+        idToken: tokens.idToken,
+      );
+      await FirebaseAuth.instance.signInWithCredential(credential);
       // The auth gate in main.dart takes over once the user is signed in.
     } on FirebaseAuthException catch (e) {
       final cancelled = e.code == 'canceled' ||
