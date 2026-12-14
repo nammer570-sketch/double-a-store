@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
@@ -180,10 +181,57 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   String filter = 'All';
   bool allRead = false;
 
+  static _Notice _orderNotice(Map<String, dynamic> o) {
+    final status = '${o['status'] ?? 'New'}';
+    final ts = o['createdAt'];
+    final when = ts is Timestamp ? shortDate(ts.toDate()) : 'Now';
+    final n = '#${o['number']}';
+    switch (status) {
+      case 'Confirmed':
+        return _Notice(Icons.thumb_up_alt_outlined, 'Order $n confirmed',
+            'We confirmed your order and are preparing it.', when, 'Orders');
+      case 'Shipped':
+        return _Notice(Icons.local_shipping_outlined, 'Order $n is on its way',
+            'Your order has been shipped. Total ${o['total']} EGP.', when, 'Orders');
+      case 'Delivered':
+        return _Notice(Icons.check_circle_outline, 'Order $n delivered',
+            'Enjoy your products! Thank you for shopping with Double A.', when, 'Orders');
+      case 'Cancelled':
+        return _Notice(Icons.cancel_outlined, 'Order $n cancelled',
+            'This order was cancelled. Contact us if you have questions.', when, 'Orders');
+      default:
+        return _Notice(Icons.receipt_long, 'Order $n received',
+            'We received your order. Total ${o['total']} EGP.', when, 'Orders');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return _page(context, const []);
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('orders')
+          .where('uid', isEqualTo: uid)
+          .snapshots(),
+      builder: (context, snap) {
+        final docs = snap.data?.docs.toList() ?? [];
+        docs.sort((a, b) {
+          final x = a.data()['createdAt'];
+          final y = b.data()['createdAt'];
+          if (x is! Timestamp) return -1;
+          if (y is! Timestamp) return 1;
+          return y.compareTo(x);
+        });
+        return _page(context, [for (final d in docs) _orderNotice(d.data())]);
+      },
+    );
+  }
+
+  Widget _page(BuildContext context, List<_Notice> orderNotices) {
+    final all = [...orderNotices, ...notices];
     final shown =
-        notices.where((n) => filter == 'All' || n.category == filter).toList();
+        all.where((n) => filter == 'All' || n.category == filter).toList();
     return PageShell(
       title: 'Notification',
       centerTitle: true,
