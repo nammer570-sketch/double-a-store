@@ -161,3 +161,30 @@ class _OrderCard extends StatelessWidget {
     );
   }
 }
+
+/// Saves a contact message in Firestore (collection "messages").
+/// Returns null on success, or an error message to show the customer.
+Future<String?> sendContactMessage(String subject, String message) async {
+  final user = FirebaseAuth.instance.currentUser;
+  if (user == null) return 'Please log in again.';
+  try {
+    await FirebaseFirestore.instance.collection('messages').add({
+      'uid': user.uid,
+      'email': user.email,
+      'name': Prefs.get(pk('fullName')),
+      'phone': Prefs.get(pk('phone')),
+      'subject': subject,
+      'message': message,
+      'status': 'New',
+      'createdAt': FieldValue.serverTimestamp(),
+    }).timeout(const Duration(seconds: 15));
+    return null;
+  } on FirebaseException catch (e) {
+    if (e.code == 'permission-denied') {
+      return 'Your message could not be saved (permissions). Please use WhatsApp or the hotline.';
+    }
+    return 'Could not send your message. Check your internet and try again.';
+  } catch (_) {
+    return 'Could not send your message. Check your internet and try again.';
+  }
+}

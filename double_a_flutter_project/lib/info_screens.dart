@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import 'core.dart';
+import 'orders.dart';
 
 // Edit these contact details when the real ones are ready.
 const contactWhatsapp = '+20 100 123 4567';
@@ -614,6 +615,7 @@ class ContactScreen extends StatefulWidget {
 class _ContactScreenState extends State<ContactScreen> {
   final subjectC = TextEditingController();
   final messageC = TextEditingController();
+  bool sending = false;
 
   @override
   void dispose() {
@@ -675,13 +677,25 @@ class _ContactScreenState extends State<ContactScreen> {
             label: 'Send Message',
             height: 52,
             fontSize: 19,
-            onPressed: () {
-              if (subjectC.text.trim().isEmpty || messageC.text.trim().isEmpty) {
+            busy: sending,
+            onPressed: () async {
+              final subject = subjectC.text.trim();
+              final message = messageC.text.trim();
+              if (subject.isEmpty || message.isEmpty) {
                 showMsg(context, 'Please write a subject and a message.');
                 return;
               }
-              showMsg(context,
-                  'Sending messages is not connected yet. Please use WhatsApp, the hotline, or email.');
+              setState(() => sending = true);
+              final error = await sendContactMessage(subject, message);
+              if (!mounted) return;
+              setState(() => sending = false);
+              if (error != null) {
+                showMsg(context, error);
+                return;
+              }
+              subjectC.clear();
+              messageC.clear();
+              showMsg(context, 'Message sent. We will contact you soon.');
             },
           ),
         ],
