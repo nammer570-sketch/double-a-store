@@ -11,6 +11,7 @@ dependencies:
   firebase_auth: any
   cloud_firestore: any
   google_sign_in: ^6.2.2
+  url_launcher: any
   shared_preferences: any
 dev_dependencies:
   flutter_test:

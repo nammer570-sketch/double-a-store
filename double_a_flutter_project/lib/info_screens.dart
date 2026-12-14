@@ -1,13 +1,14 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import 'admin.dart';
 import 'core.dart';
 import 'orders.dart';
 
-// Edit these contact details when the real ones are ready.
-const contactWhatsapp = '+20 100 123 4567';
-const contactHotline = '19400 (9 AM - 10 PM)';
-const contactEmail = 'support@doublea.com';
+// Store contact details (shown on the Contact Us screen).
+const contactWhatsapp = '01005506424';
+const contactWhatsappIntl = '201005506424';
+const contactEmail = 'Ahmednammer13@gmail.com';
 
 // ---------------------------------------------------------------------------
 // Profile
@@ -624,8 +625,11 @@ class _ContactScreenState extends State<ContactScreen> {
     super.dispose();
   }
 
-  Widget _tile(String title, String sub) => Expanded(
-        child: Container(
+  Widget _tile(String title, String sub, VoidCallback onTap) => Expanded(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
@@ -642,6 +646,7 @@ class _ContactScreenState extends State<ContactScreen> {
             ],
           ),
         ),
+        ),
       );
 
   @override
@@ -655,13 +660,11 @@ class _ContactScreenState extends State<ContactScreen> {
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
         children: [
           Row(children: [
-            _tile('WhatsApp', contactWhatsapp),
+            _tile('WhatsApp', contactWhatsapp,
+                () => openLink(context, 'https://wa.me/$contactWhatsappIntl')),
             const SizedBox(width: 10),
-            _tile('Hotline', contactHotline),
-          ]),
-          const SizedBox(height: 10),
-          Row(children: [
-            _tile('Email Support', contactEmail),
+            _tile('Email Support', contactEmail,
+                () => openLink(context, 'mailto:$contactEmail')),
           ]),
           const SizedBox(height: 14),
           _policyBox(title: 'Send a Message', children: [

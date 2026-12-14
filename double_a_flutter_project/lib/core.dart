@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'admin.dart';
 import 'info_screens.dart';
 import 'orders.dart';
 import 'shop_screens.dart';
@@ -1203,6 +1204,8 @@ class AppDrawer extends StatelessWidget {
       _DrawerItem(Icons.local_shipping_outlined, 'Shipping Policy', () => const ShippingPolicyScreen()),
       _DrawerItem(Icons.support_agent, 'Contact Us', () => const ContactScreen()),
       _DrawerItem(Icons.notifications_none, 'Notifications', () => const NotificationsScreen()),
+      if (isAdmin)
+        _DrawerItem(Icons.admin_panel_settings, 'Admin', () => const AdminScreen()),
     ];
 
     return Drawer(
