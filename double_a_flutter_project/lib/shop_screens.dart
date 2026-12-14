@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'core.dart';
 import 'info_screens.dart';
 import 'orders.dart';
+import 'search.dart';
 
 // ---------------------------------------------------------------------------
 // Home
@@ -21,11 +22,8 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final searchC = TextEditingController();
   final bannerC = PageController(viewportFraction: 0.86);
-  String query = '';
   int bannerIndex = 0;
-  SortOption searchSort = SortOption.featured;
   Timer? bannerTimer;
 
   static const banners = [
@@ -51,7 +49,6 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     bannerTimer?.cancel();
-    searchC.dispose();
     bannerC.dispose();
     super.dispose();
   }
@@ -61,15 +58,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final q = query.trim().toLowerCase();
-    final results = q.isEmpty
-        ? <Product>[]
-        : products
-            .where((p) =>
-                p.name.toLowerCase().contains(q) ||
-                p.category.toLowerCase().contains(q))
-            .toList();
-
     return Scaffold(
       backgroundColor: Colors.white,
       drawer: const AppDrawer(),
@@ -118,41 +106,35 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(28, 4, 28, 12),
-                    child: TextField(
-                      controller: searchC,
-                      onChanged: (v) => setState(() => query = v),
-                      style: const TextStyle(color: Colors.white),
-                      cursorColor: gold,
-                      decoration: InputDecoration(
-                        hintText: 'Search',
-                        hintStyle: const TextStyle(color: Colors.white70),
-                        suffixIcon: query.isEmpty
-                            ? const Icon(Icons.search, color: Colors.white)
-                            : IconButton(
-                                onPressed: () {
-                                  searchC.clear();
-                                  setState(() => query = '');
-                                },
-                                icon: const Icon(Icons.close,
-                                    color: Colors.white),
-                              ),
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 18, vertical: 8),
-                        enabledBorder: OutlineInputBorder(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(30),
+                      onTap: () => _open(const SearchScreen()),
+                      child: Container(
+                        height: 46,
+                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                        decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(30),
-                          borderSide:
-                              const BorderSide(color: Colors.white, width: 1.4),
+                          border: Border.all(color: Colors.white54, width: 1.2),
                         ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(30),
-                          borderSide: const BorderSide(color: gold, width: 1.6),
+                        child: const Row(
+                          children: [
+                            Icon(Icons.search, color: Colors.white70),
+                            SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'Search products, brands, categories',
+                                style: TextStyle(color: Colors.white60),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            Icon(Icons.tune, color: Colors.white70, size: 20),
+                          ],
                         ),
                       ),
                     ),
                   ),
-                  if (q.isEmpty)
-                    SizedBox(
+                  SizedBox(
                       height: 150,
                       child: PageView.builder(
                         controller: bannerC,
@@ -170,8 +152,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
                     ),
-                  if (q.isEmpty)
-                    Padding(
+                  Padding(
                       padding: const EdgeInsets.only(top: 10),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -196,19 +177,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           Expanded(
-            child: q.isNotEmpty
-                ? (results.isEmpty
-                    ? const EmptyState('No products found.')
-                    : Column(
-                        children: [
-                          SortButton(
-                            value: searchSort,
-                            onChanged: (o) => setState(() => searchSort = o),
-                          ),
-                          Expanded(child: _grid(sortProducts(results, searchSort))),
-                        ],
-                      ))
-                : ListView(
+            child: ListView(
                     padding: EdgeInsets.zero,
                     children: [
                       const SizedBox(height: 14),
@@ -245,6 +214,28 @@ class _HomeScreenState extends State<HomeScreen> {
                             () => _open(const CategoriesScreen()),
                           ),
                         ],
+                      ),
+                      SizedBox(
+                        height: 52,
+                        child: ListView(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                          children: [
+                            for (final c in allCategories)
+                              Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: ActionChip(
+                                  label: Text(c),
+                                  backgroundColor: const Color(0xFFF3F3F3),
+                                  side: BorderSide.none,
+                                  onPressed: () => _open(ProductGridScreen(
+                                    title: '$c :',
+                                    items: productsIn([c]),
+                                  )),
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                       Container(
                         margin: const EdgeInsets.fromLTRB(20, 18, 20, 0),
@@ -334,18 +325,6 @@ class _HomeScreenState extends State<HomeScreen> {
             child: ProductCard(product: items[i], heroScope: scope),
           ),
         ),
-      );
-
-  Widget _grid(List<Product> items) => GridView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: items.length,
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          childAspectRatio: 0.58,
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-        ),
-        itemBuilder: (_, i) => ProductCard(product: items[i]),
       );
 }
 
@@ -497,7 +476,7 @@ class _FreeSampleScreenState extends State<FreeSampleScreen> {
                                           fontSize: 16)),
                                   Text(p.subtitle),
                                   const SizedBox(height: 6),
-                                  const Stars(size: 20),
+                                  const SizedBox.shrink(),
                                   const SizedBox(height: 8),
                                   SizedBox(
                                     height: 36,
@@ -595,7 +574,7 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
                                   const SizedBox(height: 4),
                                   PriceText(p, size: 16),
                                   const SizedBox(height: 4),
-                                  const Stars(size: 20),
+                                  const SizedBox.shrink(),
                                 ],
                               ),
                             ),
@@ -695,10 +674,35 @@ class ProductDetailsScreen extends StatefulWidget {
 
 class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   int qty = 1;
+  bool expanded = false;
+
+  Widget _pill(String text, {Color bg = const Color(0xFFF1F1F1), Color fg = Colors.black87}) =>
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
+        child: Text(text, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: fg)),
+      );
+
+  Widget _infoRow(IconData icon, String text, [VoidCallback? onTap]) => InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              Icon(icon, size: 22, color: const Color(0xFF8A4B00)),
+              const SizedBox(width: 12),
+              Expanded(child: Text(text, style: const TextStyle(fontSize: 14))),
+              if (onTap != null) const Icon(Icons.chevron_right, color: Colors.black38),
+            ],
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
     final p = widget.product;
+    final discount = p.oldPrice == null ? 0 : (100 - p.price * 100 / p.oldPrice!).round();
+    final related = products.where((x) => x.category == p.category && x.id != p.id).take(8).toList();
     return Scaffold(
       backgroundColor: Colors.white,
       body: Column(
@@ -766,8 +770,18 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       style:
                           const TextStyle(color: Colors.black54, fontSize: 14)),
                   const SizedBox(height: 8),
-                  const Stars(size: 22),
-                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      _pill(p.category),
+                      if (p.bestSeller) _pill('Best seller', bg: gold, fg: Colors.black),
+                      if (p.isNew) _pill('New', bg: Colors.black, fg: gold),
+                      if (p.freeSample) _pill('Free sample available'),
+                      if (discount > 0) _pill('-$discount%', bg: Colors.red, fg: Colors.white),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
@@ -807,8 +821,57 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                           TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 4),
                   Text(p.description,
+                      maxLines: expanded ? null : 4,
+                      overflow:
+                          expanded ? TextOverflow.visible : TextOverflow.ellipsis,
                       style: const TextStyle(
                           fontSize: 14, height: 1.45, color: Colors.black87)),
+                  if (p.description.length > 150)
+                    TextButton(
+                      style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          minimumSize: const Size(0, 32),
+                          alignment: Alignment.centerLeft),
+                      onPressed: () => setState(() => expanded = !expanded),
+                      child: Text(expanded ? 'Show less' : 'Read more'),
+                    ),
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF7D6),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Column(
+                      children: [
+                        _infoRow(Icons.local_shipping_outlined,
+                            'Free shipping on orders above $freeShippingFrom EGP'),
+                        _infoRow(Icons.payments_outlined, 'Cash on delivery available'),
+                        _infoRow(Icons.replay, 'Return and exchange policy', () {
+                          Navigator.of(context).push(MaterialPageRoute(
+                              builder: (_) => const ReturnPolicyScreen()));
+                        }),
+                      ],
+                    ),
+                  ),
+                  if (related.isNotEmpty) ...[
+                    const SizedBox(height: 22),
+                    const Text('You may also like',
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                    SizedBox(
+                      height: 330,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        itemCount: related.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 12),
+                        itemBuilder: (_, i) => SizedBox(
+                          width: 170,
+                          child: ProductCard(product: related[i], heroScope: 'related'),
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -1194,6 +1257,17 @@ class _CheckoutShippingScreenState extends State<CheckoutShippingScreen> {
         phoneC.text.trim().isEmpty ||
         addressC.text.trim().isEmpty) {
       showMsg(context, 'Please enter your name, phone and address.');
+      return;
+    }
+    final digits = phoneC.text.replaceAll(RegExp(r'[^0-9]'), '');
+    if (!RegExp(r'^01[0125][0-9]{8}$').hasMatch(digits)) {
+      showMsg(context,
+          'Enter a valid Egyptian mobile number, 11 digits, for example 01012345678.');
+      return;
+    }
+    if (addressC.text.trim().length < 8) {
+      showMsg(context,
+          'Please write a full address: street, building, area and city.');
       return;
     }
     await Prefs.set(pk('fullName'), nameC.text.trim());
@@ -1630,7 +1704,7 @@ class OrderConfirmedScreen extends StatelessWidget {
                     const SizedBox(height: 6),
                     Row(
                       children: [
-                        const Text('Paid Via :'),
+                        const Text('Payment :'),
                         const Spacer(),
                         Text(method),
                       ],
@@ -1639,6 +1713,21 @@ class OrderConfirmedScreen extends StatelessWidget {
                 ),
               ),
               const Spacer(),
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  shape: const StadiumBorder(),
+                  side: const BorderSide(color: Colors.black, width: 1.4),
+                ),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => const MyOrdersScreen())),
+                child: const Text('Track my order',
+                    style: TextStyle(
+                        color: Colors.black,
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold)),
+              ),
+              const SizedBox(height: 10),
               GoldButton(
                 label: 'Continue Shopping',
                 onPressed: () =>

@@ -112,15 +112,113 @@ class MyOrdersScreen extends StatelessWidget {
   }
 }
 
+const _trackSteps = ['Placed', 'Confirmed', 'Shipped', 'Delivered'];
+
+int _stepOf(String status) {
+  switch (status) {
+    case 'Confirmed':
+      return 1;
+    case 'Shipped':
+      return 2;
+    case 'Delivered':
+      return 3;
+    default:
+      return 0;
+  }
+}
+
+class OrderTimeline extends StatelessWidget {
+  final String status;
+  const OrderTimeline(this.status, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    if (status == 'Cancelled') {
+      return Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFE5E5),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: const Row(
+          children: [
+            Icon(Icons.cancel_outlined, color: Colors.red),
+            SizedBox(width: 8),
+            Text('This order was cancelled',
+                style: TextStyle(
+                    color: Colors.red, fontWeight: FontWeight.w600)),
+          ],
+        ),
+      );
+    }
+    final current = _stepOf(status);
+    return Row(
+      children: [
+        for (var i = 0; i < _trackSteps.length; i++) ...[
+          Expanded(
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Container(
+                          height: 3,
+                          color: i == 0
+                              ? Colors.transparent
+                              : (i <= current ? gold : const Color(0xFFDDDDDD))),
+                    ),
+                    Container(
+                      width: 22,
+                      height: 22,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: i <= current ? gold : const Color(0xFFDDDDDD),
+                      ),
+                      child: i <= current
+                          ? const Icon(Icons.check, size: 15, color: Colors.black)
+                          : null,
+                    ),
+                    Expanded(
+                      child: Container(
+                          height: 3,
+                          color: i == _trackSteps.length - 1
+                              ? Colors.transparent
+                              : (i < current ? gold : const Color(0xFFDDDDDD))),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(_trackSteps[i],
+                    style: TextStyle(
+                        fontSize: 11,
+                        fontWeight:
+                            i == current ? FontWeight.bold : FontWeight.normal)),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
 class _OrderCard extends StatelessWidget {
   final Map<String, dynamic> o;
   const _OrderCard(this.o);
+
+  Product? _find(String id) {
+    for (final p in products) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
 
   @override
   Widget build(BuildContext context) {
     final ts = o['createdAt'];
     final date = ts is Timestamp ? shortDate(ts.toDate()) : 'Just now';
     final items = (o['items'] as List? ?? []).cast<Map>();
+    final status = '${o['status'] ?? 'New'}';
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -137,25 +235,64 @@ class _OrderCard extends StatelessWidget {
                     style: const TextStyle(
                         fontSize: 18, fontWeight: FontWeight.bold)),
               ),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                    color: gold, borderRadius: BorderRadius.circular(12)),
-                child: Text('${o['status'] ?? 'New'}',
-                    style: const TextStyle(fontWeight: FontWeight.bold)),
-              ),
+              Text(date, style: const TextStyle(color: Colors.black54)),
             ],
           ),
-          const SizedBox(height: 4),
-          Text(date, style: const TextStyle(color: Colors.black54)),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
+          OrderTimeline(status),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 54,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (final it in items)
+                  if (_find('${it['id']}') != null)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: Image.asset(_find('${it['id']}')!.image,
+                          width: 44, height: 54, fit: BoxFit.contain),
+                    ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
           for (final it in items) Text('${it['name']}  x${it['qty']}'),
           const Divider(),
-          Text('Total: ${o['total']} EGP',
-              style: const TextStyle(fontWeight: FontWeight.bold)),
-          Text('${o['payment']}',
-              style: const TextStyle(color: Colors.black54)),
+          Text('Deliver to: ${o['address'] ?? ''}',
+              style: const TextStyle(color: Colors.black54, fontSize: 13)),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Text('Total: ${o['total']} EGP',
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
+              const Spacer(),
+              Text('${o['payment']}',
+                  style: const TextStyle(color: Colors.black54, fontSize: 13)),
+            ],
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: () {
+                var added = 0;
+                for (final it in items) {
+                  final p = _find('${it['id']}');
+                  if (p != null) {
+                    app.add(p.id, (it['qty'] as num?)?.toInt() ?? 1);
+                    added++;
+                  }
+                }
+                showMsg(
+                    context,
+                    added > 0
+                        ? 'Items added to your cart.'
+                        : 'These products are no longer available.');
+              },
+              icon: const Icon(Icons.replay, size: 18),
+              label: const Text('Order again'),
+            ),
+          ),
         ],
       ),
     );
