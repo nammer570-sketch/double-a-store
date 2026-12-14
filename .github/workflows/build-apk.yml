@@ -38,6 +38,12 @@ jobs:
         working-directory: double_a_flutter_project
         run: |
           flutter create --platforms=android --project-name=double_a_store .
+          # Replace the default launcher icon with the Double A logo
+          rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            mkdir -p android/app/src/main/res/mipmap-$d
+            cp icon/ic_launcher_$d.png android/app/src/main/res/mipmap-$d/ic_launcher.png
+          done
           flutter pub get
           flutter build apk --release
 
