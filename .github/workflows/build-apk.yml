@@ -38,6 +38,9 @@ jobs:
         working-directory: double_a_flutter_project
         run: |
           flutter create --platforms=android --project-name=double_a_store .
+          # Use a fixed signing key so the app fingerprint (SHA-1) never changes
+          mkdir -p ~/.android
+          cp firebase/debug.keystore ~/.android/debug.keystore
           # Replace the default launcher icon with the Double A logo
           rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
           for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do

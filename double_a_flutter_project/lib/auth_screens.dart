@@ -105,6 +105,25 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
+  Future<void> signInWithGoogle() async {
+    if (busy) return;
+    setState(() => busy = true);
+    try {
+      final provider = GoogleAuthProvider()..addScope('email');
+      await FirebaseAuth.instance.signInWithProvider(provider);
+      // The auth gate in main.dart takes over once the user is signed in.
+    } on FirebaseAuthException catch (e) {
+      final cancelled = e.code == 'canceled' ||
+          e.code == 'web-context-canceled' ||
+          e.code == 'popup-closed-by-user';
+      if (!cancelled && mounted) showMsg(context, authMessage(e));
+    } catch (e) {
+      if (mounted) showMsg(context, authMessage(e));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final sign = widget.signup;
@@ -208,8 +227,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           child: _SocialButton(
                             icon: Icons.g_mobiledata,
                             label: 'Sign in with Google',
-                            onTap: () =>
-                                showMsg(context, 'Google sign-in coming soon.'),
+                            onTap: signInWithGoogle,
                           ),
                         ),
                         const Padding(
