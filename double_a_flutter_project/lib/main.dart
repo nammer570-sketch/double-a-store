@@ -7,6 +7,7 @@ import 'catalog.dart';
 import 'core.dart';
 import 'shop_screens.dart';
 import 'sync.dart';
+import 'update.dart';
 
 const firebaseOptions = FirebaseOptions(
   apiKey: 'AIzaSyD6Pb8ISbZLOSxajsgBOM-dg5GVjE-wKLI',
@@ -112,7 +113,7 @@ class AuthGate extends StatelessWidget {
       builder: (context, snapshot) {
         final user = snapshot.data;
         if (user != null && user.emailVerified) {
-          return const HomeScreen();
+          return const UpdateGate(child: HomeScreen());
         }
         return const AuthFlow();
       },

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 
 import 'core.dart';
 import 'i18n.dart';
@@ -8,6 +9,9 @@ import 'i18n.dart';
 /// Loads the product catalog from Firestore ("products"). If the collection is
 /// empty or unreachable, the built-in catalog in core.dart keeps working.
 class Catalog {
+  /// True when the last load from the database failed (phone is offline).
+  static final ValueNotifier<bool> offline = ValueNotifier<bool>(false);
+
   static StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _sub;
 
   static CollectionReference<Map<String, dynamic>> get collection =>
@@ -34,7 +38,10 @@ class Catalog {
   static Future<void> init() async {
     try {
       _apply(await collection.get().timeout(const Duration(seconds: 4)));
-    } catch (_) {}
+      offline.value = false;
+    } catch (_) {
+      offline.value = true;
+    }
     _sub ??= collection.snapshots().listen(_apply, onError: (_) {});
   }
 

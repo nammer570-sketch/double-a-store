@@ -16,7 +16,7 @@ service cloud.firestore {
       return d.uid == request.auth.uid
         && d.keys().hasOnly(['number','uid','email','name','phone','governorate','address',
                              'items','subtotal','discount','shipping','total','payment',
-                             'express','status','promo','createdAt'])
+                             'express','status','promo','notes','createdAt'])
         && d.keys().hasAll(['number','uid','items','subtotal','discount','shipping',
                             'total','payment','status','createdAt'])
         && d.number is string && d.number.size() <= 20
@@ -29,6 +29,7 @@ service cloud.firestore {
         && d.get('name', '').size() <= 120
         && d.get('phone', '').size() <= 30
         && d.get('address', '').size() <= 500
+        && d.get('notes', '').size() <= 300
         && d.status == 'New'
         && d.createdAt == request.time;
     }
@@ -68,6 +69,24 @@ service cloud.firestore {
     match /promos/{code} {
       allow get: if signedIn();
       allow list, write: if isAdmin();
+    }
+
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow create, update: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && reviewId == request.resource.data.productId + '_' + request.auth.uid
+        && request.resource.data.keys().hasOnly(['productId','uid','name','rating','text','createdAt'])
+        && request.resource.data.rating is number
+        && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+        && request.resource.data.text is string && request.resource.data.text.size() <= 600
+        && request.resource.data.createdAt == request.time;
+      allow delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+
+    match /config/{doc} {
+      allow read: if true;
+      allow write: if isAdmin();
     }
 
     match /users/{uid} {

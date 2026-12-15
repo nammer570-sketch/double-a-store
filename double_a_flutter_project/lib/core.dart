@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart' hide Text;
@@ -110,6 +112,35 @@ const governorateFees = <String, int>{
 const expressGovernorates = ['Cairo', 'Giza', 'Alexandria'];
 
 String get savedGovernorate => Prefs.get(pk('governorate'));
+
+/// Up to 4 delivery addresses remembered on this phone for the customer.
+List<Map<String, String>> get savedAddresses {
+  try {
+    final raw = Prefs.get(pk('addresses'));
+    if (raw.isEmpty) return [];
+    return [
+      for (final e in (jsonDecode(raw) as List))
+        {'gov': '${e['gov']}', 'address': '${e['address']}'},
+    ];
+  } catch (_) {
+    return [];
+  }
+}
+
+Future<void> rememberAddress(String gov, String address) async {
+  final list = savedAddresses;
+  list.removeWhere((a) => a['address'] == address && a['gov'] == gov);
+  list.insert(0, {'gov': gov, 'address': address});
+  if (list.length > 4) list.removeRange(4, list.length);
+  await Prefs.set(pk('addresses'), jsonEncode(list));
+}
+
+Future<void> forgetAddress(int i) async {
+  final list = savedAddresses;
+  if (i < 0 || i >= list.length) return;
+  list.removeAt(i);
+  await Prefs.set(pk('addresses'), jsonEncode(list));
+}
 const promoCode = 'GYM25';
 
 // ---------------------------------------------------------------------------

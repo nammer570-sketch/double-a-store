@@ -5,9 +5,12 @@ import 'package:flutter/material.dart' hide Text;
 
 import 'package:flutter/services.dart';
 
+import 'admin.dart';
+import 'catalog.dart';
 import 'core.dart';
 import 'info_screens.dart';
 import 'orders.dart';
+import 'reviews.dart';
 import 'search.dart';
 
 // ---------------------------------------------------------------------------
@@ -176,9 +179,32 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           Expanded(
-            child: ListView(
+            child: RefreshIndicator(
+ onRefresh: () async {
+ await Catalog.init();
+ if (mounted) setState(() {});
+ },
+ child: ListView(
                     padding: EdgeInsets.zero,
                     children: [
+                      ValueListenableBuilder<bool>(
+                        valueListenable: Catalog.offline,
+                        builder: (_, off, __) => off
+                            ? Container(
+                                margin:
+                                    const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: noteBgC,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                    'You seem to be offline. Showing saved data.',
+                                    style: TextStyle(
+                                        color: noteTextC, fontSize: 13)),
+                              )
+                            : const SizedBox.shrink(),
+                      ),
                       const SizedBox(height: 14),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -280,7 +306,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       _productRow(newArrivals, 'new'),
                       const SizedBox(height: 12),
                     ],
-                  ),
+                  )),
           ),
         ],
       ),
@@ -854,9 +880,16 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                           Navigator.of(context).push(MaterialPageRoute(
                               builder: (_) => const ReturnPolicyScreen()));
                         }),
+                        _infoRow(Icons.share_outlined, 'Share on WhatsApp', () {
+                          openLink(
+                              context,
+                              'https://wa.me/?text=${Uri.encodeComponent('${p.name} - ${p.price} EGP at Double A Store')}');
+                        }),
                       ],
                     ),
                   ),
+                  const SizedBox(height: 22),
+                  ReviewsSection(productId: p.id),
                   if (related.isNotEmpty) ...[
                     const SizedBox(height: 22),
                     const Text('You may also like',
@@ -1156,6 +1189,7 @@ class _CartScreenState extends State<CartScreen> {
 
 class CheckoutData {
   static bool express = false;
+  static String notes = '';
   static String payment = 'Cash On Delivery (COD)';
 
   static bool get expressAvailable =>
@@ -1253,6 +1287,7 @@ class _CheckoutShippingScreenState extends State<CheckoutShippingScreen> {
   late final nameC = TextEditingController(text: Prefs.get(pk('fullName')));
   late final phoneC = TextEditingController(text: Prefs.get(pk('phone')));
   late final addressC = TextEditingController(text: Prefs.get(pk('address')));
+  late final notesC = TextEditingController(text: CheckoutData.notes);
   String gov = savedGovernorate;
 
   @override
@@ -1260,6 +1295,7 @@ class _CheckoutShippingScreenState extends State<CheckoutShippingScreen> {
     nameC.dispose();
     phoneC.dispose();
     addressC.dispose();
+    notesC.dispose();
     super.dispose();
   }
 
@@ -1289,6 +1325,8 @@ class _CheckoutShippingScreenState extends State<CheckoutShippingScreen> {
     await Prefs.set(pk('phone'), phoneC.text.trim());
     await Prefs.set(pk('address'), addressC.text.trim());
     await Prefs.set(pk('governorate'), gov);
+    await rememberAddress(gov, addressC.text.trim());
+    CheckoutData.notes = notesC.text.trim();
     if (!CheckoutData.expressAvailable) CheckoutData.express = false;
     if (!mounted) return;
     Navigator.of(context).push(
@@ -1318,6 +1356,38 @@ class _CheckoutShippingScreenState extends State<CheckoutShippingScreen> {
               keyboard: TextInputType.phone,
               icon: Icons.phone),
           const SizedBox(height: 10),
+          if (savedAddresses.isNotEmpty) ...[
+            const Text('Saved addresses',
+                style: TextStyle(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (var i = 0; i < savedAddresses.length; i++)
+                  InputChip(
+                    label: Text(
+                        '${savedAddresses[i]['gov']} - ${savedAddresses[i]['address']!.length > 22 ? savedAddresses[i]['address']!.substring(0, 22) : savedAddresses[i]['address']}'),
+                    onPressed: () async {
+                      final a = savedAddresses[i];
+                      await Prefs.set(pk('governorate'), a['gov']!);
+                      setState(() {
+                        gov = a['gov']!;
+                        addressC.text = a['address']!;
+                        if (!CheckoutData.expressAvailable) {
+                          CheckoutData.express = false;
+                        }
+                      });
+                    },
+                    onDeleted: () async {
+                      await forgetAddress(i);
+                      setState(() {});
+                    },
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+          ],
           DropdownButtonFormField<String>(
             value: governorateFees.containsKey(gov) ? gov : null,
             isExpanded: true,
@@ -1348,6 +1418,12 @@ class _CheckoutShippingScreenState extends State<CheckoutShippingScreen> {
               controller: addressC,
               maxLines: 2,
               icon: Icons.location_on_outlined),
+          const SizedBox(height: 10),
+          LightField(
+              hint: 'Delivery notes (optional)',
+              controller: notesC,
+              maxLines: 2,
+              icon: Icons.edit_note),
           const SizedBox(height: 18),
           const Text('Delivery Methods :',
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),

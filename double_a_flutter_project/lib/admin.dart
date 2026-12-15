@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'catalog.dart';
 import 'core.dart';
 import 'search.dart' show allCategories;
+import 'update.dart' show appBuild;
 
 /// Only these accounts see the Admin screen. The Firestore rules must list
 /// the same emails (see the rules in the project notes).
@@ -102,6 +103,13 @@ class _AdminScreenState extends State<AdminScreen> {
                   selectedColor: gold,
                   onSelected: (_) => setState(() => tab = 4),
                 ),
+                const SizedBox(width: 10),
+                ChoiceChip(
+                  label: const Text('App'),
+                  selected: tab == 5,
+                  selectedColor: gold,
+                  onSelected: (_) => setState(() => tab = 5),
+                ),
               ],
             ),
             ),
@@ -115,7 +123,9 @@ class _AdminScreenState extends State<AdminScreen> {
                           ? const _ProductsTab()
                           : tab == 3
                               ? const _PromosTab()
-                              : const _ErrorsTab()),
+                              : tab == 4
+                                  ? const _ErrorsTab()
+                                  : const _AppTab()),
         ],
       ),
     );
@@ -243,6 +253,9 @@ class _AdminOrderCard extends StatelessWidget {
           Text('${o['name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w600)),
           Text('${o['phone'] ?? ''}'),
           Text('${o['address'] ?? ''}'),
+          if ('${o['notes'] ?? ''}'.isNotEmpty)
+            Text('Note: ${o['notes']}',
+                style: const TextStyle(fontStyle: FontStyle.italic)),
           _contactRow(context, '${o['phone'] ?? ''}'),
           const Divider(),
           for (final it in items) Text('${it['name']}  x${it['qty']}  (${it['price']} EGP)'),
@@ -1076,6 +1089,100 @@ class _PromosTab extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+
+class _AppTab extends StatefulWidget {
+  const _AppTab();
+
+  @override
+  State<_AppTab> createState() => _AppTabState();
+}
+
+class _AppTabState extends State<_AppTab> {
+  final latest = TextEditingController();
+  final minimum = TextEditingController();
+  final message = TextEditingController();
+  final url = TextEditingController();
+  bool loaded = false;
+  bool busy = false;
+
+  DocumentReference<Map<String, dynamic>> get _doc =>
+      FirebaseFirestore.instance.collection('config').doc('app');
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final m = (await _doc.get()).data();
+      if (m != null) {
+        latest.text = '${m['latestBuild'] ?? ''}';
+        minimum.text = '${m['minBuild'] ?? ''}';
+        message.text = '${m['message'] ?? ''}';
+        url.text = '${m['url'] ?? ''}';
+      }
+    } catch (_) {}
+    if (mounted) setState(() => loaded = true);
+  }
+
+  Future<void> _save() async {
+    setState(() => busy = true);
+    try {
+      await _doc.set({
+        'latestBuild': int.tryParse(latest.text.trim()) ?? 0,
+        'minBuild': int.tryParse(minimum.text.trim()) ?? 0,
+        'message': message.text.trim(),
+        'url': url.text.trim(),
+      });
+      if (mounted) showMsg(context, 'Saved.');
+    } catch (_) {
+      if (mounted) showMsg(context, 'Could not save. Check the rules for "config".');
+    }
+    if (mounted) setState(() => busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!loaded) return const Center(child: CircularProgressIndicator());
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+      children: [
+        Text('This phone has build number $appBuild.',
+            style: const TextStyle(color: Colors.black54)),
+        const SizedBox(height: 8),
+        const Text(
+            'Phones with a lower build number than "Latest build" get an Update message. Lower than "Minimum build" must update before using the app.',
+            style: TextStyle(fontSize: 13)),
+        TextField(
+            controller: latest,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'Latest build')),
+        TextField(
+            controller: minimum,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'Minimum build')),
+        TextField(
+            controller: message,
+            decoration:
+                const InputDecoration(labelText: 'Message (optional)')),
+        TextField(
+            controller: url,
+            decoration: const InputDecoration(
+                labelText: 'Download link of the new APK')),
+        const SizedBox(height: 16),
+        FilledButton(
+          style: FilledButton.styleFrom(
+              backgroundColor: gold, foregroundColor: ink),
+          onPressed: busy ? null : _save,
+          child: Text(busy ? 'Saving...' : 'Save'),
+        ),
+      ],
     );
   }
 }

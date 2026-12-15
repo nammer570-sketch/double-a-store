@@ -49,6 +49,7 @@ Future<String?> saveOrder({
       'subtotal': app.subtotal,
       'discount': app.discount,
       'promo': app.promo,
+      'notes': CheckoutData.notes,
       'shipping': shipping,
       'total': total,
       'payment': payment,
@@ -86,6 +87,7 @@ Future<String?> saveOrder({
       }
       tx.set(orderRef, data);
     }).timeout(const Duration(seconds: 20));
+    CheckoutData.notes = '';
     return null;
   } on _StockError catch (e) {
     await Catalog.init();
