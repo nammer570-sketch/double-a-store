@@ -3,6 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 import 'auth_screens.dart';
+import 'catalog.dart';
 import 'core.dart';
 import 'shop_screens.dart';
 
@@ -18,6 +19,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: firebaseOptions);
   await Prefs.init();
+  await Catalog.init();
   runApp(const DoubleAApp());
 }
 

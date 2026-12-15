@@ -1,0 +1,45 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import 'core.dart';
+
+/// Loads the product catalog from Firestore ("products"). If the collection is
+/// empty or unreachable, the built-in catalog in core.dart keeps working.
+class Catalog {
+  static StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _sub;
+
+  static CollectionReference<Map<String, dynamic>> get collection =>
+      FirebaseFirestore.instance.collection('products');
+
+  static void _apply(QuerySnapshot<Map<String, dynamic>> snap) {
+    if (snap.docs.isEmpty) return;
+    final list = <Product>[];
+    for (final d in snap.docs) {
+      final p = Product.fromMap(d.id, d.data());
+      if (p.name.isNotEmpty) list.add(p);
+    }
+    if (list.isEmpty) return;
+    list.sort((a, b) => a.sort.compareTo(b.sort));
+    allProducts = list;
+    app.refresh();
+  }
+
+  static Future<void> init() async {
+    try {
+      _apply(await collection.get().timeout(const Duration(seconds: 4)));
+    } catch (_) {}
+    _sub ??= collection.snapshots().listen(_apply, onError: (_) {});
+  }
+
+  /// Copies the built-in catalog into Firestore (used once by the admin).
+  static Future<void> seedBuiltIn() async {
+    final batch = FirebaseFirestore.instance.batch();
+    for (var i = 0; i < builtInProducts.length; i++) {
+      final p = builtInProducts[i];
+      final data = p.toMap()..['sort'] = i;
+      batch.set(collection.doc(p.id), data);
+    }
+    await batch.commit();
+  }
+}

@@ -403,7 +403,7 @@ class _SearchScreenState extends State<SearchScreen> {
             leading: SizedBox(
                 width: 44,
                 height: 52,
-                child: Image.asset(p.image, fit: BoxFit.contain)),
+                child: ProductImage(p.image, fit: BoxFit.contain)),
             title: Text(p.name,
                 maxLines: 1, overflow: TextOverflow.ellipsis),
             subtitle: Text('${p.price} EGP'),

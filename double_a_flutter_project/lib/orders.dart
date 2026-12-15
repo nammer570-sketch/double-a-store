@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import 'catalog.dart';
 import 'core.dart';
 import 'shop_screens.dart';
 
@@ -17,6 +18,26 @@ Future<String?> saveOrder({
   final user = FirebaseAuth.instance.currentUser;
   if (user == null) return 'Please log in again.';
   try {
+    // Make sure nothing in the cart has been hidden or sold out meanwhile.
+    try {
+      final db = FirebaseFirestore.instance;
+      for (final id in app.cart.keys) {
+        final d = await db
+            .collection('products')
+            .doc(id)
+            .get()
+            .timeout(const Duration(seconds: 6));
+        final m = d.data();
+        if (m != null && (m['inStock'] == false || m['active'] == false)) {
+          await Catalog.init();
+          app.refresh();
+          return '${m['name'] ?? 'An item'} is no longer available. '
+              'It was removed from your cart.';
+        }
+      }
+    } catch (_) {
+      // Could not check: let the order go through.
+    }
     final items = [
       for (final e in app.cart.entries)
         {
@@ -207,10 +228,7 @@ class _OrderCard extends StatelessWidget {
   const _OrderCard(this.o);
 
   Product? _find(String id) {
-    for (final p in products) {
-      if (p.id == id) return p;
-    }
-    return null;
+    return findProduct(id);
   }
 
   @override
@@ -250,7 +268,7 @@ class _OrderCard extends StatelessWidget {
                   if (_find('${it['id']}') != null)
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
-                      child: Image.asset(_find('${it['id']}')!.image,
+                      child: ProductImage(_find('${it['id']}')!.image,
                           width: 44, height: 54, fit: BoxFit.contain),
                     ),
               ],

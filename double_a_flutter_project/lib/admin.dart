@@ -3,7 +3,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'catalog.dart';
 import 'core.dart';
+import 'search.dart' show allCategories;
 
 /// Only these accounts see the Admin screen. The Firestore rules must list
 /// the same emails (see the rules in the project notes).
@@ -68,10 +70,22 @@ class _AdminScreenState extends State<AdminScreen> {
                   selectedColor: gold,
                   onSelected: (_) => setState(() => tab = 1),
                 ),
+                const SizedBox(width: 10),
+                ChoiceChip(
+                  label: const Text('Products'),
+                  selected: tab == 2,
+                  selectedColor: gold,
+                  onSelected: (_) => setState(() => tab = 2),
+                ),
               ],
             ),
           ),
-          Expanded(child: tab == 0 ? const _AdminList('orders') : const _AdminList('messages')),
+          Expanded(
+              child: tab == 0
+                  ? const _AdminList('orders')
+                  : tab == 1
+                      ? const _AdminList('messages')
+                      : const _ProductsTab()),
         ],
       ),
     );
@@ -258,6 +272,377 @@ class _AdminMessageCard extends StatelessWidget {
           Text('${m['email'] ?? ''}', style: const TextStyle(color: Colors.black54)),
           _contactRow(context, '${m['phone'] ?? ''}'),
         ],
+      ),
+    );
+  }
+}
+
+
+class _ProductsTab extends StatefulWidget {
+  const _ProductsTab();
+
+  @override
+  State<_ProductsTab> createState() => _ProductsTabState();
+}
+
+class _ProductsTabState extends State<_ProductsTab> {
+  String query = '';
+  bool busy = false;
+
+  Future<void> _seed() async {
+    setState(() => busy = true);
+    try {
+      await Catalog.seedBuiltIn();
+      if (mounted) showMsg(context, 'Catalog loaded into the database.');
+    } catch (_) {
+      if (mounted) {
+        showMsg(context,
+            'Could not save. Check that the Firestore rules include "products".');
+      }
+    }
+    if (mounted) setState(() => busy = false);
+  }
+
+  Future<void> _set(Product p, Map<String, dynamic> change) async {
+    try {
+      await Catalog.collection.doc(p.id).update(change);
+    } catch (_) {
+      if (mounted) showMsg(context, 'Could not save the change.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: Catalog.collection.snapshots(),
+      builder: (context, snap) {
+        if (snap.hasError) {
+          return const Padding(
+            padding: EdgeInsets.all(24),
+            child: Text(
+              'No permission to read products. Add the "products" rule in Firestore Rules, then reopen this screen.',
+              textAlign: TextAlign.center,
+            ),
+          );
+        }
+        if (!snap.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final items = <Product>[
+          for (final d in snap.data!.docs) Product.fromMap(d.id, d.data()),
+        ]..sort((a, b) => a.sort.compareTo(b.sort));
+        final q = query.trim().toLowerCase();
+        final shown = q.isEmpty
+            ? items
+            : items
+                .where((p) =>
+                    p.name.toLowerCase().contains(q) ||
+                    p.category.toLowerCase().contains(q))
+                .toList();
+        final nextSort =
+            items.isEmpty ? 0 : items.map((p) => p.sort).reduce((a, b) => a > b ? a : b) + 1;
+        return Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      decoration: const InputDecoration(
+                        hintText: 'Search products',
+                        prefixIcon: Icon(Icons.search),
+                        isDense: true,
+                        border: OutlineInputBorder(),
+                      ),
+                      onChanged: (v) => setState(() => query = v),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                        backgroundColor: gold, foregroundColor: ink),
+                    onPressed: () => _edit(context, null, nextSort),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Add'),
+                  ),
+                ],
+              ),
+            ),
+            if (items.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  children: [
+                    Text(
+                      'The database has no products yet. The app is showing its built-in catalog (${builtInProducts.length} products). Load it once to manage it from here.',
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                          backgroundColor: ink, foregroundColor: Colors.white),
+                      onPressed: busy ? null : _seed,
+                      child: Text(busy ? 'Loading...' : 'Load built-in catalog'),
+                    ),
+                  ],
+                ),
+              ),
+            Expanded(
+              child: ListView.separated(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                itemCount: shown.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                itemBuilder: (_, i) {
+                  final p = shown[i];
+                  return Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFE0E0E0)),
+                      color: p.active ? Colors.white : const Color(0xFFF2F2F2),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        InkWell(
+                          onTap: () => _edit(context, p, p.sort),
+                          child: Row(
+                            children: [
+                              SizedBox(
+                                  width: 48,
+                                  height: 48,
+                                  child: ProductImage(p.image)),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(p.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.bold)),
+                                    Text('${p.price} EGP  -  ${p.category}',
+                                        style: const TextStyle(
+                                            fontSize: 12,
+                                            color: Colors.black54)),
+                                  ],
+                                ),
+                              ),
+                              const Icon(Icons.edit_outlined, size: 20),
+                            ],
+                          ),
+                        ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: SwitchListTile(
+                                dense: true,
+                                contentPadding: EdgeInsets.zero,
+                                title: const Text('In stock',
+                                    style: TextStyle(fontSize: 13)),
+                                value: p.inStock,
+                                onChanged: (v) => _set(p, {'inStock': v}),
+                              ),
+                            ),
+                            Expanded(
+                              child: SwitchListTile(
+                                dense: true,
+                                contentPadding: EdgeInsets.zero,
+                                title: const Text('Visible',
+                                    style: TextStyle(fontSize: 13)),
+                                value: p.active,
+                                onChanged: (v) => _set(p, {'active': v}),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _edit(BuildContext context, Product? p, int sort) async {
+    final name = TextEditingController(text: p?.name ?? '');
+    final sub = TextEditingController(text: p?.subtitle ?? '');
+    final price = TextEditingController(text: p == null ? '' : '${p.price}');
+    final old = TextEditingController(text: p?.oldPrice?.toString() ?? '');
+    final image = TextEditingController(text: p?.image ?? '');
+    final desc = TextEditingController(text: p?.description ?? '');
+    final cats = allCategories.toList();
+    var cat = p?.category ?? (cats.isNotEmpty ? cats.first : '');
+    if (cat.isNotEmpty && !cats.contains(cat)) cats.add(cat);
+    final newCat = TextEditingController();
+    var best = p?.bestSeller ?? false;
+    var isNew = p?.isNew ?? false;
+    var sample = p?.freeSample ?? false;
+    String? error;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          title: Text(p == null ? 'Add product' : 'Edit product'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                    controller: name,
+                    decoration: const InputDecoration(labelText: 'Name')),
+                TextField(
+                    controller: sub,
+                    decoration: const InputDecoration(
+                        labelText: 'Size / short line (e.g. 2 kg)')),
+                TextField(
+                    controller: price,
+                    keyboardType: TextInputType.number,
+                    decoration:
+                        const InputDecoration(labelText: 'Price (EGP)')),
+                TextField(
+                    controller: old,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                        labelText: 'Old price (optional, shows a discount)')),
+                if (cats.isNotEmpty)
+                  DropdownButtonFormField<String>(
+                    value: cat.isEmpty ? null : cat,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Category'),
+                    items: [
+                      for (final c in cats)
+                        DropdownMenuItem(value: c, child: Text(c)),
+                    ],
+                    onChanged: (v) => setD(() => cat = v ?? cat),
+                  ),
+                TextField(
+                    controller: newCat,
+                    decoration: const InputDecoration(
+                        labelText: 'Or type a new category (optional)')),
+                TextField(
+                    controller: image,
+                    decoration: const InputDecoration(
+                        labelText: 'Image link (https://...)')),
+                TextField(
+                    controller: desc,
+                    maxLines: 4,
+                    decoration:
+                        const InputDecoration(labelText: 'Description')),
+                CheckboxListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Best seller'),
+                  value: best,
+                  onChanged: (v) => setD(() => best = v ?? false),
+                ),
+                CheckboxListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('New arrival'),
+                  value: isNew,
+                  onChanged: (v) => setD(() => isNew = v ?? false),
+                ),
+                CheckboxListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Free sample'),
+                  value: sample,
+                  onChanged: (v) => setD(() => sample = v ?? false),
+                ),
+                if (error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(error!,
+                        style: const TextStyle(color: Colors.red)),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            if (p != null)
+              TextButton(
+                onPressed: () async {
+                  final ok = await showDialog<bool>(
+                    context: ctx,
+                    builder: (c) => AlertDialog(
+                      title: const Text('Delete this product?'),
+                      content: const Text(
+                          'It disappears for customers. To hide it for a while, use the Visible switch instead.'),
+                      actions: [
+                        TextButton(
+                            onPressed: () => Navigator.pop(c, false),
+                            child: const Text('Cancel')),
+                        TextButton(
+                            onPressed: () => Navigator.pop(c, true),
+                            child: const Text('Delete')),
+                      ],
+                    ),
+                  );
+                  if (ok == true) {
+                    try {
+                      await Catalog.collection.doc(p.id).delete();
+                    } catch (_) {}
+                    if (ctx.mounted) Navigator.pop(ctx);
+                  }
+                },
+                child:
+                    const Text('Delete', style: TextStyle(color: Colors.red)),
+              ),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel')),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                  backgroundColor: gold, foregroundColor: ink),
+              onPressed: () async {
+                final pr = int.tryParse(price.text.trim());
+                final op = int.tryParse(old.text.trim());
+                final category =
+                    newCat.text.trim().isNotEmpty ? newCat.text.trim() : cat;
+                if (name.text.trim().isEmpty || pr == null || pr <= 0) {
+                  setD(() => error = 'Enter a name and a valid price.');
+                  return;
+                }
+                if (category.isEmpty) {
+                  setD(() => error = 'Choose a category.');
+                  return;
+                }
+                final id = p?.id ?? 'p${DateTime.now().millisecondsSinceEpoch}';
+                final data = Product(
+                  id: id,
+                  name: name.text.trim(),
+                  subtitle: sub.text.trim(),
+                  category: category,
+                  image: image.text.trim(),
+                  description: desc.text.trim(),
+                  price: pr,
+                  oldPrice: (op != null && op > pr) ? op : null,
+                  freeSample: sample,
+                  bestSeller: best,
+                  isNew: isNew,
+                  inStock: p?.inStock ?? true,
+                  active: p?.active ?? true,
+                  sort: sort,
+                ).toMap();
+                try {
+                  await Catalog.collection.doc(id).set(data);
+                  if (ctx.mounted) Navigator.pop(ctx);
+                } catch (_) {
+                  setD(() => error = 'Could not save. Check the rules.');
+                }
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        ),
       ),
     );
   }

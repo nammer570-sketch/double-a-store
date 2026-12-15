@@ -463,7 +463,7 @@ class _FreeSampleScreenState extends State<FreeSampleScreen> {
                             SizedBox(
                               width: 90,
                               height: 110,
-                              child: Image.asset(p.image, fit: BoxFit.contain),
+                              child: ProductImage(p.image, fit: BoxFit.contain),
                             ),
                             const SizedBox(width: 14),
                             Expanded(
@@ -558,7 +558,7 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
                             SizedBox(
                               width: 90,
                               height: 110,
-                              child: Image.asset(p.image, fit: BoxFit.contain),
+                              child: ProductImage(p.image, fit: BoxFit.contain),
                             ),
                             const SizedBox(width: 14),
                             Expanded(
@@ -746,7 +746,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       padding: const EdgeInsets.fromLTRB(40, 6, 40, 24),
                       child: Hero(
                         tag: widget.heroTag ?? 'product-${p.id}',
-                        child: Image.asset(p.image, fit: BoxFit.contain),
+                        child: ProductImage(p.image, fit: BoxFit.contain),
                       ),
                     ),
                   ),
@@ -893,15 +893,17 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                 children: [
                   Expanded(
                     child: GoldButton(
-                      label: 'Buy now',
+                      label: p.inStock ? 'Buy now' : 'Sold out',
                       height: 52,
                       fontSize: 19,
-                      onPressed: () {
-                        HapticFeedback.lightImpact();
-                        app.add(p.id, qty);
-                        Navigator.of(context).push(MaterialPageRoute(
-                            builder: (_) => const CartScreen()));
-                      },
+                      onPressed: !p.inStock
+                          ? null
+                          : () {
+                              HapticFeedback.lightImpact();
+                              app.add(p.id, qty);
+                              Navigator.of(context).push(MaterialPageRoute(
+                                  builder: (_) => const CartScreen()));
+                            },
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -914,12 +916,14 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                           foregroundColor: Colors.white,
                           shape: const StadiumBorder(),
                         ),
-                        onPressed: () {
-                          HapticFeedback.lightImpact();
-                          app.add(p.id, qty);
-                          showMsg(context, 'Added to cart');
-                        },
-                        child: const Text('Add to cart',
+                        onPressed: !p.inStock
+                            ? null
+                            : () {
+                                HapticFeedback.lightImpact();
+                                app.add(p.id, qty);
+                                showMsg(context, 'Added to cart');
+                              },
+                        child: Text(p.inStock ? 'Add to cart' : 'Out of stock',
                             style: TextStyle(
                                 fontSize: 19, fontWeight: FontWeight.bold)),
                       ),
@@ -1021,7 +1025,7 @@ class _CartScreenState extends State<CartScreen> {
                           SizedBox(
                             width: 70,
                             height: 90,
-                            child: Image.asset(p.image, fit: BoxFit.contain),
+                            child: ProductImage(p.image, fit: BoxFit.contain),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -1499,8 +1503,7 @@ class CheckoutReviewScreen extends StatelessWidget {
                         SizedBox(
                             width: 40,
                             height: 50,
-                            child: Image.asset(productById(id).image,
-                                fit: BoxFit.contain)),
+                            child: ProductImage(productById(id).image, fit: BoxFit.contain)),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(

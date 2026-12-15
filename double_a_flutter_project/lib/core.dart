@@ -107,6 +107,10 @@ class Product {
   final int? oldPrice;
   final bool freeSample, bestSeller, isNew;
 
+  /// Managed from the Admin screen (stored in Firestore "products").
+  final bool inStock, active;
+  final int sort;
+
   const Product({
     required this.id,
     required this.name,
@@ -119,13 +123,53 @@ class Product {
     this.freeSample = false,
     this.bestSeller = false,
     this.isNew = false,
+    this.inStock = true,
+    this.active = true,
+    this.sort = 0,
   });
+
+  Map<String, dynamic> toMap() => {
+        'name': name,
+        'subtitle': subtitle,
+        'category': category,
+        'image': image,
+        'description': description,
+        'price': price,
+        'oldPrice': oldPrice,
+        'freeSample': freeSample,
+        'bestSeller': bestSeller,
+        'isNew': isNew,
+        'inStock': inStock,
+        'active': active,
+        'sort': sort,
+      };
+
+  factory Product.fromMap(String id, Map<String, dynamic> m) {
+    String str(String k) => (m[k] ?? '').toString();
+    bool flag(String k, bool d) => m[k] is bool ? m[k] as bool : d;
+    return Product(
+      id: id,
+      name: str('name'),
+      subtitle: str('subtitle'),
+      category: str('category'),
+      image: str('image'),
+      description: str('description'),
+      price: (m['price'] as num?)?.toInt() ?? 0,
+      oldPrice: (m['oldPrice'] as num?)?.toInt(),
+      freeSample: flag('freeSample', false),
+      bestSeller: flag('bestSeller', false),
+      isNew: flag('isNew', false),
+      inStock: flag('inStock', true),
+      active: flag('active', true),
+      sort: (m['sort'] as num?)?.toInt() ?? 0,
+    );
+  }
 }
 
 // NOTE: Prices below are approximate estimates, not final store prices.
 // Products using ph_*.png images are placeholders until real photos arrive.
 // Products later in the list count as "newer" for the Newest sort.
-const products = <Product>[
+const builtInProducts = <Product>[
   Product(
     id: 'whey',
     name: 'Optimum Whey Protein',
@@ -528,7 +572,60 @@ const products = <Product>[
   ),
 ];
 
-Product productById(String id) => products.firstWhere((p) => p.id == id);
+/// Every product, including hidden ones (the Admin screen needs them).
+/// Starts as the built-in catalog; replaced by Firestore data when loaded.
+List<Product> allProducts = List<Product>.of(builtInProducts);
+
+/// Products shown to customers (visible ones only).
+List<Product> get products => allProducts.where((p) => p.active).toList();
+
+Product? findProduct(String id) {
+  for (final p in allProducts) {
+    if (p.id == id) return p;
+  }
+  return null;
+}
+
+/// Never throws: a deleted product comes back as an "unavailable" stub.
+Product productById(String id) =>
+    findProduct(id) ??
+    Product(
+      id: id,
+      name: 'Unavailable item',
+      subtitle: '',
+      category: '',
+      image: '',
+      description: '',
+      price: 0,
+      inStock: false,
+      active: false,
+    );
+
+/// Shows a product photo from the app (asset) or the internet (http link).
+class ProductImage extends StatelessWidget {
+  final String src;
+  final BoxFit fit;
+  final double? width, height;
+  const ProductImage(this.src,
+      {super.key, this.fit = BoxFit.contain, this.width, this.height});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget broken(BuildContext _, Object __, StackTrace? ___) => SizedBox(
+          width: width,
+          height: height,
+          child: const Center(
+              child: Icon(Icons.image_not_supported_outlined,
+                  color: Colors.black26)),
+        );
+    if (src.startsWith('http')) {
+      return Image.network(src,
+          fit: fit, width: width, height: height, errorBuilder: broken);
+    }
+    return Image.asset(src,
+        fit: fit, width: width, height: height, errorBuilder: broken);
+  }
+}
 
 List<Product> productsIn(List<String> categories) =>
     products.where((p) => categories.contains(p.category)).toList();
@@ -678,7 +775,18 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Called when the catalog changes: drops items that can no longer be bought.
+  void refresh() {
+    cart.removeWhere((id, _) {
+      final p = findProduct(id);
+      return p == null || !p.active || !p.inStock;
+    });
+    notifyListeners();
+  }
+
   void add(String id, [int n = 1]) {
+    final p = findProduct(id);
+    if (p != null && (!p.inStock || !p.active)) return;
     cart[id] = (cart[id] ?? 0) + n;
     notifyListeners();
   }
@@ -1404,7 +1512,7 @@ class ProductCard extends StatelessWidget {
                       ),
                       child: Hero(
                         tag: heroTag,
-                        child: Image.asset(product.image, fit: BoxFit.contain),
+                        child: ProductImage(product.image, fit: BoxFit.contain),
                       ),
                     ),
                   ),
@@ -1456,13 +1564,15 @@ class ProductCard extends StatelessWidget {
                   foregroundColor: Colors.white,
                   shape: const StadiumBorder(),
                 ),
-                onPressed: () {
-                  HapticFeedback.lightImpact();
-                  app.add(product.id);
-                  showMsg(context, 'Added to cart');
-                },
-                child: const Text(
-                  'Add to cart',
+                onPressed: !product.inStock
+                    ? null
+                    : () {
+                        HapticFeedback.lightImpact();
+                        app.add(product.id);
+                        showMsg(context, 'Added to cart');
+                      },
+                child: Text(
+                  product.inStock ? 'Add to cart' : 'Sold out',
                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                 ),
               ),
