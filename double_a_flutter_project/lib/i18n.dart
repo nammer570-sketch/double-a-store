@@ -55,6 +55,8 @@ final Map<String, String> dynamicAr = {};
 
 const _arNew = <String, String>{
   'Ask about this order': 'اسأل عن هذا الطلب',
+  'This promo code has expired': 'انتهت صلاحية كود الخصم هذا',
+  'Could not check the code. Try again.': 'تعذر التحقق من الكود. حاول مرة أخرى.',
 };
 
 final _templates = <_Tpl>[

@@ -90,10 +90,17 @@ class _AdminScreenState extends State<AdminScreen> {
                 ),
                 const SizedBox(width: 10),
                 ChoiceChip(
-                  label: const Text('Errors'),
+                  label: const Text('Promos'),
                   selected: tab == 3,
                   selectedColor: gold,
                   onSelected: (_) => setState(() => tab = 3),
+                ),
+                const SizedBox(width: 10),
+                ChoiceChip(
+                  label: const Text('Errors'),
+                  selected: tab == 4,
+                  selectedColor: gold,
+                  onSelected: (_) => setState(() => tab = 4),
                 ),
               ],
             ),
@@ -101,12 +108,14 @@ class _AdminScreenState extends State<AdminScreen> {
           ),
           Expanded(
               child: tab == 0
-                  ? const _AdminList('orders')
+                  ? const _OrdersTab()
                   : tab == 1
                       ? const _AdminList('messages')
                       : tab == 2
                           ? const _ProductsTab()
-                          : const _ErrorsTab()),
+                          : tab == 3
+                              ? const _PromosTab()
+                              : const _ErrorsTab()),
         ],
       ),
     );
@@ -238,7 +247,7 @@ class _AdminOrderCard extends StatelessWidget {
           const Divider(),
           for (final it in items) Text('${it['name']}  x${it['qty']}  (${it['price']} EGP)'),
           const Divider(),
-          Text('Subtotal: ${o['subtotal']}  |  Discount: ${o['discount']}  |  Shipping: ${o['shipping']}'),
+          Text('Subtotal: ${o['subtotal']}  |  Discount: ${o['discount']}${o['promo'] == null ? '' : ' (${o['promo']})'}  |  Shipping: ${o['shipping']}'),
           Text('Total: ${o['total']} EGP',
               style: const TextStyle(fontWeight: FontWeight.bold)),
           Text('${o['payment']}${o['express'] == true ? '  (Express)' : ''}',
@@ -738,6 +747,333 @@ class _ErrorsTab extends StatelessWidget {
               ),
             );
           },
+        );
+      },
+    );
+  }
+}
+
+
+bool _sameDay(DateTime a, DateTime b) =>
+    a.year == b.year && a.month == b.month && a.day == b.day;
+
+class _OrdersTab extends StatefulWidget {
+  const _OrdersTab();
+
+  @override
+  State<_OrdersTab> createState() => _OrdersTabState();
+}
+
+class _OrdersTabState extends State<_OrdersTab> {
+  String status = 'All';
+  String q = '';
+
+  Widget _stat(String label, String value) => Expanded(
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+          decoration: _box(),
+          child: Column(
+            children: [
+              Text(value,
+                  style: const TextStyle(
+                      fontSize: 17, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 2),
+              Text(label,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 11, color: Colors.black54)),
+            ],
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance.collection('orders').snapshots(),
+      builder: (context, snap) {
+        if (snap.hasError) {
+          return const Center(
+              child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text('Could not load. Check the Firestore rules.',
+                textAlign: TextAlign.center),
+          ));
+        }
+        if (!snap.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final docs = snap.data!.docs.toList()
+          ..sort((a, b) {
+            final x = a.data()['createdAt'];
+            final y = b.data()['createdAt'];
+            if (x is! Timestamp) return -1;
+            if (y is! Timestamp) return 1;
+            return y.compareTo(x);
+          });
+        final now = DateTime.now();
+        var todayCount = 0, todaySales = 0, allSales = 0;
+        for (final d in docs) {
+          final o = d.data();
+          if (o['status'] == 'Cancelled') continue;
+          final total = (o['total'] as num?)?.toInt() ?? 0;
+          allSales += total;
+          final ts = o['createdAt'];
+          if (ts is Timestamp && _sameDay(ts.toDate(), now)) {
+            todayCount++;
+            todaySales += total;
+          }
+        }
+        final query = q.trim().toLowerCase();
+        final shown = docs.where((d) {
+          final o = d.data();
+          if (status != 'All' && (o['status'] ?? 'New') != status) return false;
+          if (query.isEmpty) return true;
+          return '${o['number']} ${o['name']} ${o['phone']}'
+              .toLowerCase()
+              .contains(query);
+        }).toList();
+        return Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Row(
+                children: [
+                  _stat('Orders today', '$todayCount'),
+                  const SizedBox(width: 8),
+                  _stat('Sales today (EGP)', '$todaySales'),
+                  const SizedBox(width: 8),
+                  _stat('All sales (EGP)', '$allSales'),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+              child: TextField(
+                decoration: const InputDecoration(
+                  hintText: 'Search by order number, name or phone',
+                  prefixIcon: Icon(Icons.search),
+                  isDense: true,
+                  border: OutlineInputBorder(),
+                ),
+                onChanged: (v) => setState(() => q = v),
+              ),
+            ),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  for (final s in ['All', ...orderStatuses])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text(s),
+                        selected: status == s,
+                        selectedColor: gold,
+                        onSelected: (_) => setState(() => status = s),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: shown.isEmpty
+                  ? const Center(child: Text('No orders match.'))
+                  : ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                      itemCount: shown.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 12),
+                      itemBuilder: (_, i) => _AdminOrderCard(shown[i]),
+                    ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _PromosTab extends StatelessWidget {
+  const _PromosTab();
+
+  CollectionReference<Map<String, dynamic>> get _col =>
+      FirebaseFirestore.instance.collection('promos');
+
+  Future<void> _add(BuildContext context) async {
+    final code = TextEditingController();
+    final pct = TextEditingController();
+    DateTime? expires;
+    String? error;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          title: const Text('New promo code'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                  controller: code,
+                  textCapitalization: TextCapitalization.characters,
+                  decoration: const InputDecoration(labelText: 'Code (e.g. RAMADAN20)')),
+              TextField(
+                  controller: pct,
+                  keyboardType: TextInputType.number,
+                  decoration:
+                      const InputDecoration(labelText: 'Discount percent (1-90)')),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                      child: Text(expires == null
+                          ? 'No expiry date'
+                          : 'Expires: ${shortDate(expires!)}')),
+                  TextButton(
+                    onPressed: () async {
+                      final d = await showDatePicker(
+                        context: ctx,
+                        initialDate: DateTime.now().add(const Duration(days: 30)),
+                        firstDate: DateTime.now(),
+                        lastDate: DateTime.now().add(const Duration(days: 730)),
+                      );
+                      if (d != null) setD(() => expires = d);
+                    },
+                    child: const Text('Pick date'),
+                  ),
+                ],
+              ),
+              if (error != null)
+                Text(error!, style: const TextStyle(color: Colors.red)),
+            ],
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                  backgroundColor: gold, foregroundColor: ink),
+              onPressed: () async {
+                final c = code.text.trim().toUpperCase();
+                final p = int.tryParse(pct.text.trim());
+                if (c.isEmpty || c.contains('/') || p == null || p < 1 || p > 90) {
+                  setD(() => error = 'Enter a code and a percent from 1 to 90.');
+                  return;
+                }
+                try {
+                  await _col.doc(c).set({
+                    'percent': p,
+                    'active': true,
+                    if (expires != null)
+                      'expiresAt': Timestamp.fromDate(DateTime(
+                          expires!.year, expires!.month, expires!.day, 23, 59)),
+                  });
+                  if (ctx.mounted) Navigator.pop(ctx);
+                } catch (_) {
+                  setD(() => error = 'Could not save. Check the rules.');
+                }
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: _col.snapshots(),
+      builder: (context, snap) {
+        if (snap.hasError) {
+          return const Padding(
+            padding: EdgeInsets.all(24),
+            child: Text('No permission. Add the "promos" rule in Firestore Rules.',
+                textAlign: TextAlign.center),
+          );
+        }
+        if (!snap.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final docs = snap.data!.docs.toList()
+          ..sort((a, b) => a.id.compareTo(b.id));
+        return Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Row(
+                children: [
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                        backgroundColor: gold, foregroundColor: ink),
+                    onPressed: () => _add(context),
+                    icon: const Icon(Icons.add),
+                    label: const Text('New code'),
+                  ),
+                  const SizedBox(width: 10),
+                  if (docs.isEmpty)
+                    OutlinedButton(
+                      onPressed: () =>
+                          _col.doc('GYM25').set({'percent': 25, 'active': true}),
+                      child: const Text('Create GYM25 (25%)'),
+                    ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: docs.isEmpty
+                  ? const Center(
+                      child: Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Text(
+                          'No promo codes yet. Customers can not use any code until you create one.',
+                          textAlign: TextAlign.center),
+                    ))
+                  : ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                      itemCount: docs.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 8),
+                      itemBuilder: (_, i) {
+                        final d = docs[i];
+                        final m = d.data();
+                        final exp = m['expiresAt'];
+                        final expired =
+                            exp is Timestamp && exp.toDate().isBefore(DateTime.now());
+                        return Container(
+                          padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+                          decoration: _box(),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(d.id,
+                                        style: const TextStyle(
+                                            fontSize: 17,
+                                            fontWeight: FontWeight.bold)),
+                                    Text(
+                                        '${m['percent']}% off${exp is Timestamp ? '  -  ${expired ? 'expired' : 'until'} ${shortDate(exp.toDate())}' : ''}',
+                                        style: const TextStyle(
+                                            color: Colors.black54, fontSize: 12)),
+                                  ],
+                                ),
+                              ),
+                              Switch(
+                                value: m['active'] != false,
+                                onChanged: (v) => d.reference.update({'active': v}),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.delete_outline),
+                                onPressed: () => d.reference.delete(),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
         );
       },
     );

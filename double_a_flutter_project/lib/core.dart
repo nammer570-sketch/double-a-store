@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
@@ -861,13 +862,15 @@ class AppState extends ChangeNotifier {
   final Map<String, int> cart = {};
   final Set<String> favorites = {};
   String? promo;
+  int promoPercent = 0;
 
   int get cartCount => cart.values.fold(0, (a, b) => a + b);
 
   int get subtotal => cart.entries
       .fold(0, (sum, e) => sum + productById(e.key).price * e.value);
 
-  int get discount => promo == promoCode ? (subtotal * 25 / 100).round() : 0;
+  int get discount =>
+      promo != null ? (subtotal * promoPercent / 100).round() : 0;
 
   int get standardShipping {
     if (subtotal == 0 || subtotal >= freeShippingFrom) return 0;
@@ -919,18 +922,38 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  bool applyPromo(String code) {
-    if (code.trim().toUpperCase() == promoCode) {
-      promo = promoCode;
+  /// Checks the code in Firestore ("promos"). Returns null when applied,
+  /// otherwise a message for the customer.
+  Future<String?> applyPromo(String code) async {
+    final c = code.trim().toUpperCase();
+    if (c.isEmpty || c.contains('/')) return 'Invalid promo code';
+    try {
+      final d = await FirebaseFirestore.instance
+          .collection('promos')
+          .doc(c)
+          .get()
+          .timeout(const Duration(seconds: 6));
+      final m = d.data();
+      if (m == null || m['active'] == false) return 'Invalid promo code';
+      final exp = m['expiresAt'];
+      if (exp is Timestamp && exp.toDate().isBefore(DateTime.now())) {
+        return 'This promo code has expired';
+      }
+      final pct = (m['percent'] as num?)?.toInt() ?? 0;
+      if (pct <= 0 || pct > 90) return 'Invalid promo code';
+      promo = c;
+      promoPercent = pct;
       notifyListeners();
-      return true;
+      return null;
+    } catch (_) {
+      return 'Could not check the code. Try again.';
     }
-    return false;
   }
 
   void clearCart() {
     cart.clear();
     promo = null;
+    promoPercent = 0;
     notifyListeners();
   }
 
@@ -938,6 +961,7 @@ class AppState extends ChangeNotifier {
     cart.clear();
     favorites.clear();
     promo = null;
+    promoPercent = 0;
     notifyListeners();
   }
 }

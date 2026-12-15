@@ -48,6 +48,7 @@ Future<String?> saveOrder({
       'items': items,
       'subtotal': app.subtotal,
       'discount': app.discount,
+      'promo': app.promo,
       'shipping': shipping,
       'total': total,
       'payment': payment,

@@ -1109,10 +1109,10 @@ class _CartScreenState extends State<CartScreen> {
                                 backgroundColor: gold,
                                 shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(14))),
-                            onPressed: () {
-                              final ok = app.applyPromo(promoC.text);
-                              showMsg(context,
-                                  ok ? 'Promo code applied' : 'Invalid promo code');
+                            onPressed: () async {
+                              final err = await app.applyPromo(promoC.text);
+                              if (!mounted) return;
+                              showMsg(context, err ?? 'Promo code applied');
                             },
                             child: const Text('Apply'),
                           ),
@@ -1478,10 +1478,11 @@ class _CheckoutPaymentScreenState extends State<CheckoutPaymentScreen> {
                       backgroundColor: gold,
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14))),
-                  onPressed: () {
-                    final ok = app.applyPromo(promoC.text);
+                  onPressed: () async {
+                    final err = await app.applyPromo(promoC.text);
+                    if (!mounted) return;
                     setState(() {});
-                    showMsg(context, ok ? 'Promo code applied' : 'Invalid promo code');
+                    showMsg(context, err ?? 'Promo code applied');
                   },
                   child: const Text('Apply'),
                 ),
