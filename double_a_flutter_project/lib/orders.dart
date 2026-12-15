@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import 'catalog.dart';
 import 'core.dart';
@@ -284,7 +284,7 @@ class _OrderCard extends StatelessWidget {
                     style: const TextStyle(
                         fontSize: 18, fontWeight: FontWeight.bold)),
               ),
-              Text(date, style: const TextStyle(color: Colors.black54)),
+              Text(date, style: TextStyle(color: mutedC)),
             ],
           ),
           const SizedBox(height: 12),
@@ -309,7 +309,7 @@ class _OrderCard extends StatelessWidget {
           for (final it in items) Text('${it['name']}  x${it['qty']}'),
           const Divider(),
           Text('Deliver to: ${o['address'] ?? ''}',
-              style: const TextStyle(color: Colors.black54, fontSize: 13)),
+              style: TextStyle(color: mutedC, fontSize: 13)),
           const SizedBox(height: 4),
           Row(
             children: [
@@ -317,7 +317,7 @@ class _OrderCard extends StatelessWidget {
                   style: const TextStyle(fontWeight: FontWeight.bold)),
               const Spacer(),
               Text('${o['payment']}',
-                  style: const TextStyle(color: Colors.black54, fontSize: 13)),
+                  style: TextStyle(color: mutedC, fontSize: 13)),
             ],
           ),
           if (status == 'New')

@@ -1,6 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import 'auth_screens.dart';
 import 'catalog.dart';
@@ -19,6 +19,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: firebaseOptions);
   await Prefs.init();
+  settings.load();
   await Catalog.init();
   runApp(const DoubleAApp());
 }
@@ -26,41 +27,66 @@ Future<void> main() async {
 class DoubleAApp extends StatelessWidget {
   const DoubleAApp({super.key});
 
+  ThemeData _theme(bool dark) {
+    return ThemeData(
+      useMaterial3: true,
+      brightness: dark ? Brightness.dark : Brightness.light,
+      scaffoldBackgroundColor:
+          dark ? const Color(0xFF111113) : Colors.white,
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: gold,
+        primary: gold,
+        brightness: dark ? Brightness.dark : Brightness.light,
+      ),
+      fontFamily: 'Roboto',
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: dark ? const Color(0xFF1E1E20) : Colors.white,
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: dark ? const Color(0xFF3A3A3C) : ink,
+        contentTextStyle: const TextStyle(color: Colors.white, fontSize: 14),
+        actionTextColor: gold,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 90),
+      ),
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: ZoomPageTransitionsBuilder(),
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Double A',
-      theme: ThemeData(
-        useMaterial3: true,
-        scaffoldBackgroundColor: Colors.white,
-        colorScheme: ColorScheme.fromSeed(seedColor: gold, primary: gold),
-        fontFamily: 'Roboto',
-        snackBarTheme: SnackBarThemeData(
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: ink,
-          contentTextStyle: const TextStyle(color: Colors.white, fontSize: 14),
-          actionTextColor: gold,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 90),
-        ),
-        pageTransitionsTheme: const PageTransitionsTheme(
-          builders: {
-            TargetPlatform.android: ZoomPageTransitionsBuilder(),
+    // Changing language or dark mode rebuilds the whole app (new key), so
+    // every screen picks up the new colours and texts.
+    return ListenableBuilder(
+      listenable: settings,
+      builder: (context, _) => KeyedSubtree(
+        key: ValueKey('${settings.dark}-${settings.ar}'),
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          title: 'Double A',
+          theme: _theme(settings.dark),
+          builder: (context, child) {
+            // Keep layouts intact when the phone uses very large system fonts.
+            return Directionality(
+              textDirection:
+                  settings.ar ? TextDirection.rtl : TextDirection.ltr,
+              child: MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                  textScaler: MediaQuery.textScalerOf(context)
+                      .clamp(minScaleFactor: 0.9, maxScaleFactor: 1.15),
+                ),
+                child: child ?? const SizedBox.shrink(),
+              ),
+            );
           },
+          home: const AuthGate(),
         ),
       ),
-      builder: (context, child) {
-        // Keep layouts intact when the phone uses very large system fonts.
-        return MediaQuery(
-          data: MediaQuery.of(context).copyWith(
-            textScaler: MediaQuery.textScalerOf(context)
-                .clamp(minScaleFactor: 0.9, maxScaleFactor: 1.15),
-          ),
-          child: child ?? const SizedBox.shrink(),
-        );
-      },
-      home: const AuthGate(),
     );
   }
 }

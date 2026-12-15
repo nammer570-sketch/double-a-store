@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import 'core.dart';
 import 'shop_screens.dart';
@@ -106,7 +106,6 @@ class _SearchScreenState extends State<SearchScreen> {
     final applied = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -152,7 +151,7 @@ class _SearchScreenState extends State<SearchScreen> {
                           style: TextStyle(fontWeight: FontWeight.w700)),
                       const Spacer(),
                       Text('${r.start.round()} - ${r.end.round()} EGP',
-                          style: const TextStyle(color: Colors.black54)),
+                          style: TextStyle(color: mutedC)),
                     ],
                   ),
                   RangeSlider(
@@ -217,7 +216,6 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget build(BuildContext context) {
     final list = searching ? results : <Product>[];
     return Scaffold(
-      backgroundColor: Colors.white,
       body: Column(
         children: [
           Container(
@@ -242,7 +240,7 @@ class _SearchScreenState extends State<SearchScreen> {
                         style: const TextStyle(color: Colors.white),
                         cursorColor: gold,
                         decoration: InputDecoration(
-                          hintText: 'Search products, brands, categories',
+                          hintText: tr('Search products, brands, categories'),
                           hintStyle: const TextStyle(color: Colors.white60),
                           prefixIcon:
                               const Icon(Icons.search, color: Colors.white70),
@@ -388,7 +386,7 @@ class _SearchScreenState extends State<SearchScreen> {
             for (final c in allCategories)
               ActionChip(
                 label: Text(c),
-                backgroundColor: const Color(0xFFF3F3F3),
+                backgroundColor: fillC,
                 onPressed: () => setState(() => category = c),
               ),
           ],

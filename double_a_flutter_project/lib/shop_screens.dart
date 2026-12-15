@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import 'package:flutter/services.dart';
 
@@ -59,7 +59,6 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       drawer: const AppDrawer(),
       body: Column(
         children: [
@@ -226,7 +225,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 padding: const EdgeInsets.only(right: 8),
                                 child: ActionChip(
                                   label: Text(c),
-                                  backgroundColor: const Color(0xFFF3F3F3),
+                                  backgroundColor: fillC,
                                   side: BorderSide.none,
                                   onPressed: () => _open(ProductGridScreen(
                                     title: '$c :',
@@ -482,7 +481,7 @@ class _FreeSampleScreenState extends State<FreeSampleScreen> {
                                     height: 36,
                                     child: FilledButton(
                                       style: FilledButton.styleFrom(
-                                        backgroundColor: ink,
+                                        backgroundColor: btnC,
                                         shape: const StadiumBorder(),
                                       ),
                                       onPressed: () => showMsg(context,
@@ -620,7 +619,7 @@ class CategoriesScreen extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: Material(
-                color: Colors.white,
+                color: surfaceC,
                 elevation: 3,
                 shadowColor: Colors.black26,
                 borderRadius: BorderRadius.circular(22),
@@ -704,7 +703,6 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     final discount = p.oldPrice == null ? 0 : (100 - p.price * 100 / p.oldPrice!).round();
     final related = products.where((x) => x.category == p.category && x.id != p.id).take(8).toList();
     return Scaffold(
-      backgroundColor: Colors.white,
       body: Column(
         children: [
           Container(
@@ -768,7 +766,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                   const SizedBox(height: 2),
                   Text(p.subtitle,
                       style:
-                          const TextStyle(color: Colors.black54, fontSize: 14)),
+                          TextStyle(color: mutedC, fontSize: 14)),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
@@ -824,8 +822,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       maxLines: expanded ? null : 4,
                       overflow:
                           expanded ? TextOverflow.visible : TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 14, height: 1.45, color: Colors.black87)),
+                      style: TextStyle(
+                          fontSize: 14, height: 1.45, color: softTextC)),
                   if (p.description.length > 150)
                     TextButton(
                       style: TextButton.styleFrom(
@@ -878,8 +876,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
           ),
           Container(
             padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
-            decoration: const BoxDecoration(
-              color: Colors.white,
+            decoration: BoxDecoration(
+              color: surfaceC,
               boxShadow: [
                 BoxShadow(
                     color: Color(0x1A000000),
@@ -912,7 +910,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       height: 52,
                       child: FilledButton(
                         style: FilledButton.styleFrom(
-                          backgroundColor: ink,
+                          backgroundColor: btnC,
                           foregroundColor: Colors.white,
                           shape: const StadiumBorder(),
                         ),
@@ -1073,13 +1071,13 @@ class _CartScreenState extends State<CartScreen> {
                           value: app.subtotal / freeShippingFrom,
                           minHeight: 7,
                           color: gold,
-                          backgroundColor: const Color(0xFFEEEEEE),
+                          backgroundColor: fillC,
                         ),
                       ),
                       const SizedBox(height: 6),
                       Text(
                         'Add ${freeShippingFrom - app.subtotal} EGP more for FREE shipping',
-                        style: const TextStyle(fontSize: 12, color: Colors.black54),
+                        style: TextStyle(fontSize: 12, color: mutedC),
                       ),
                     ] else
                       const Text(
@@ -1125,7 +1123,7 @@ class _CartScreenState extends State<CartScreen> {
                         app.standardShipping == 0
                             ? 'FREE'
                             : '${app.standardShipping} EGP${app.shippingKnown ? '' : ' (est.)'}'),
-                    const Divider(color: Colors.black),
+                    Divider(color: dividerC),
                     SummaryRow('Total:', '${app.total} EGP', bold: true),
                     const SizedBox(height: 10),
                     GoldButton(
@@ -1319,7 +1317,7 @@ class _CheckoutShippingScreenState extends State<CheckoutShippingScreen> {
             value: governorateFees.containsKey(gov) ? gov : null,
             isExpanded: true,
             decoration: InputDecoration(
-              hintText: 'Governorate',
+              hintText: tr('Governorate'),
               prefixIcon: const Icon(Icons.map_outlined),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
@@ -1391,7 +1389,7 @@ class _CheckoutShippingScreenState extends State<CheckoutShippingScreen> {
                     CheckoutData.shipping == 0
                         ? 'FREE'
                         : '${CheckoutData.shipping} EGP'),
-                const Divider(color: Colors.black),
+                Divider(color: dividerC),
                 SummaryRow('Total:', '${CheckoutData.total} EGP', bold: true),
                 const SizedBox(height: 8),
                 GoldButton(
@@ -1585,7 +1583,7 @@ class CheckoutReviewScreen extends StatelessWidget {
                         ? 'FREE'
                         : '${CheckoutData.shipping} EGP'),
                 SummaryRow('Promo Discount', '${app.discount} EGP'),
-                const Divider(color: Colors.black),
+                Divider(color: dividerC),
                 SummaryRow('Estimated Total:', '${CheckoutData.total} EGP',
                     bold: true),
                 const SizedBox(height: 8),
@@ -1673,7 +1671,6 @@ class OrderConfirmedScreen extends StatelessWidget {
     final from = DateTime.now().add(Duration(days: CheckoutData.express ? 1 : 3));
     final to = DateTime.now().add(Duration(days: CheckoutData.express ? 1 : 5));
     return Scaffold(
-      backgroundColor: Colors.white,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
@@ -1767,13 +1764,13 @@ class OrderConfirmedScreen extends StatelessWidget {
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(52),
                   shape: const StadiumBorder(),
-                  side: const BorderSide(color: Colors.black, width: 1.4),
+                  side: BorderSide(color: textC, width: 1.4),
                 ),
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                     builder: (_) => const MyOrdersScreen())),
-                child: const Text('Track my order',
+                child: Text('Track my order',
                     style: TextStyle(
-                        color: Colors.black,
+                        color: textC,
                         fontSize: 17,
                         fontWeight: FontWeight.bold)),
               ),

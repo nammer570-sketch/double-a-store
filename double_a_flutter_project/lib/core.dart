@@ -1,13 +1,16 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'admin.dart';
+import 'i18n.dart';
 import 'info_screens.dart';
 import 'orders.dart';
 import 'shop_screens.dart';
+
+export 'i18n.dart' show Text, tr;
 
 // ---------------------------------------------------------------------------
 // Colors and constants
@@ -16,6 +19,42 @@ import 'shop_screens.dart';
 const gold = Color(0xFFF7BC00);
 const ink = Color(0xFF0A0A0A);
 const darkBg = Color(0xFF0B0B0B);
+
+/// Dark mode and language, saved on the phone. Changing either one rebuilds
+/// the whole app (see main.dart).
+class AppSettings extends ChangeNotifier {
+  bool dark = false;
+  bool ar = false;
+
+  void load() {
+    dark = Prefs.get('pref:dark') == '1';
+    ar = Prefs.get('pref:lang') == 'ar';
+  }
+
+  Future<void> setDark(bool v) async {
+    await Prefs.set('pref:dark', v ? '1' : '0');
+    dark = v;
+    notifyListeners();
+  }
+
+  Future<void> setArabic(bool v) async {
+    await Prefs.set('pref:lang', v ? 'ar' : 'en');
+    ar = v;
+    notifyListeners();
+  }
+}
+
+final settings = AppSettings();
+
+// Theme-aware colours used instead of fixed white / black.
+Color get surfaceC => settings.dark ? const Color(0xFF1E1E20) : Colors.white;
+Color get fillC =>
+    settings.dark ? const Color(0xFF2C2C2E) : const Color(0xFFF3F3F3);
+Color get textC => settings.dark ? Colors.white : ink;
+Color get mutedC => settings.dark ? Colors.white60 : Colors.black54;
+Color get softTextC => settings.dark ? Colors.white70 : Colors.black87;
+Color get btnC => settings.dark ? const Color(0xFF3A3A3C) : ink;
+Color get dividerC => settings.dark ? Colors.white24 : Colors.black;
 
 const freeShippingFrom = 2500;
 const standardShippingFee = 80;
@@ -723,7 +762,6 @@ class SortButton extends StatelessWidget {
   Future<void> _open(BuildContext context) async {
     final picked = await showModalBottomSheet<SortOption>(
       context: context,
-      backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -767,7 +805,7 @@ class SortButton extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: surfaceC,
               borderRadius: BorderRadius.circular(22),
               border: Border.all(color: const Color(0xFFCCCCCC)),
             ),
@@ -898,7 +936,7 @@ class SoftIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: surfaceC,
       elevation: 3,
       shadowColor: Colors.black38,
       borderRadius: BorderRadius.circular(12),
@@ -908,7 +946,7 @@ class SoftIconButton extends StatelessWidget {
         child: SizedBox(
           width: size,
           height: size,
-          child: Icon(icon, size: size * 0.55, color: color ?? ink),
+          child: Icon(icon, size: size * 0.55, color: color ?? textC),
         ),
       ),
     );
@@ -996,7 +1034,7 @@ class QtyControl extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: surfaceC,
         borderRadius: BorderRadius.circular(12),
         boxShadow: const [
           BoxShadow(color: Colors.black26, blurRadius: 6, offset: Offset(0, 2)),
@@ -1099,10 +1137,10 @@ class LightField extends StatelessWidget {
       onTap: onTap,
       onChanged: onChanged,
       decoration: InputDecoration(
-        hintText: hint,
-        suffixIcon: icon == null ? null : Icon(icon, color: ink),
+        hintText: tr(hint),
+        suffixIcon: icon == null ? null : Icon(icon, color: textC),
         filled: true,
-        fillColor: Colors.white,
+        fillColor: surfaceC,
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         border: border,
@@ -1141,8 +1179,8 @@ class EmptyState extends StatelessWidget {
             Container(
               width: 90,
               height: 90,
-              decoration: const BoxDecoration(
-                color: Color(0xFFF6F6F6),
+              decoration: BoxDecoration(
+                color: fillC,
                 shape: BoxShape.circle,
               ),
               child: Icon(icon, size: 42, color: Colors.black38),
@@ -1151,8 +1189,8 @@ class EmptyState extends StatelessWidget {
             Text(
               text,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                  color: Colors.black54, fontSize: 16, height: 1.4),
+              style: TextStyle(
+                  color: mutedC, fontSize: 16, height: 1.4),
             ),
             if (actionLabel != null && onAction != null) ...[
               const SizedBox(height: 22),
@@ -1205,7 +1243,6 @@ class PageShell extends StatelessWidget {
         : const SizedBox(width: 40, height: 40);
 
     return Scaffold(
-      backgroundColor: Colors.white,
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1284,8 +1321,8 @@ class BottomBar extends StatelessWidget {
       listenable: app,
       builder: (context, _) {
         return Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
+          decoration: BoxDecoration(
+            color: surfaceC,
             boxShadow: [
               BoxShadow(color: Colors.black12, blurRadius: 10, offset: Offset(0, -2)),
             ],
@@ -1299,7 +1336,7 @@ class BottomBar extends StatelessWidget {
                 children: [
                   SoftIconButton(
                     icon: Icons.home_outlined,
-                    color: index == 0 ? gold : ink,
+                    color: index == 0 ? gold : textC,
                     onTap: () => _go(context, 0),
                   ),
                   Badge(
@@ -1307,18 +1344,18 @@ class BottomBar extends StatelessWidget {
                     label: Text('${app.cartCount}'),
                     child: SoftIconButton(
                       icon: Icons.shopping_cart_outlined,
-                      color: index == 1 ? gold : ink,
+                      color: index == 1 ? gold : textC,
                       onTap: () => _go(context, 1),
                     ),
                   ),
                   SoftIconButton(
                     icon: Icons.account_circle_outlined,
-                    color: index == 2 ? gold : ink,
+                    color: index == 2 ? gold : textC,
                     onTap: () => _go(context, 2),
                   ),
                   SoftIconButton(
                     icon: Icons.favorite_border,
-                    color: index == 3 ? gold : ink,
+                    color: index == 3 ? gold : textC,
                     onTap: () => _go(context, 3),
                   ),
                 ],
@@ -1454,7 +1491,7 @@ class PriceText extends StatelessWidget {
           style: TextStyle(
             fontSize: size,
             fontWeight: FontWeight.w600,
-            color: color ?? ink,
+            color: color ?? textC,
           ),
         ),
         if (product.oldPrice != null)
@@ -1531,7 +1568,7 @@ class ProductCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: surfaceC,
           borderRadius: BorderRadius.circular(22),
           border: Border.all(color: const Color(0xFFE6E6E6)),
           boxShadow: const [
@@ -1608,7 +1645,7 @@ class ProductCard extends StatelessWidget {
               height: 38,
               child: FilledButton(
                 style: FilledButton.styleFrom(
-                  backgroundColor: ink,
+                  backgroundColor: btnC,
                   foregroundColor: Colors.white,
                   shape: const StadiumBorder(),
                 ),

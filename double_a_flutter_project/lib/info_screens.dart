@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:google_sign_in/google_sign_in.dart';
 
 import 'admin.dart';
@@ -132,14 +132,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
             onTap: pickDate,
           ),
           const SizedBox(height: 24),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            secondary: const Icon(Icons.dark_mode_outlined),
+            title: const Text('Dark mode'),
+            value: settings.dark,
+            onChanged: (v) => settings.setDark(v),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            secondary: const Icon(Icons.language),
+            title: const Text('العربية (Arabic)'),
+            value: settings.ar,
+            onChanged: (v) => settings.setArabic(v),
+          ),
+          const SizedBox(height: 8),
           GoldButton(label: 'Confirm Changes', onPressed: save, busy: busy),
           const SizedBox(height: 12),
           OutlinedButton(
             style: OutlinedButton.styleFrom(
-              foregroundColor: ink,
+              foregroundColor: textC,
               minimumSize: const Size.fromHeight(50),
               shape: const StadiumBorder(),
-              side: const BorderSide(color: ink),
+              side: BorderSide(color: textC),
             ),
             onPressed: () => logout(context),
             child: const Text('Log out',
@@ -393,9 +408,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       label: Text(f),
                       selected: filter == f,
                       showCheckmark: false,
-                      selectedColor: ink,
+                      selectedColor: btnC,
                       labelStyle: TextStyle(
-                          color: filter == f ? Colors.white : ink,
+                          color: filter == f ? Colors.white : textC,
                           fontWeight: FontWeight.bold),
                       onSelected: (_) => setState(() => filter = f),
                     ),
@@ -420,7 +435,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           border: Border.all(
                               color: allRead
                                   ? const Color(0xFFD9D9D9)
-                                  : Colors.black54),
+                                  : mutedC),
                         ),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -494,7 +509,7 @@ class PaymentMethodsScreen extends StatelessWidget {
             height: 46,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F1F1),
+              color: fillC,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(tag,

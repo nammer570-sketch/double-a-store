@@ -1,5 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:google_sign_in/google_sign_in.dart';
 
 import 'core.dart';
@@ -374,7 +374,7 @@ class DarkField extends StatelessWidget {
       style: const TextStyle(color: Colors.white, fontSize: 16),
       cursorColor: gold,
       decoration: InputDecoration(
-        hintText: hint,
+        hintText: tr(hint),
         hintStyle: const TextStyle(color: Colors.white60),
         filled: true,
         fillColor: const Color(0xFF111111),
