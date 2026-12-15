@@ -63,7 +63,7 @@ class _HomeScreenState extends State<HomeScreen> {
       body: Column(
         children: [
           Container(
-            color: Colors.black,
+            color: headerC,
             child: SafeArea(
               bottom: false,
               child: Column(
@@ -241,19 +241,19 @@ class _HomeScreenState extends State<HomeScreen> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 14, vertical: 10),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFFF7D6),
+                          color: noteBgC,
                           borderRadius: BorderRadius.circular(14),
                         ),
-                        child: const Row(
+                        child: Row(
                           children: [
                             Icon(Icons.local_shipping_outlined,
-                                color: Color(0xFF8A4B00)),
-                            SizedBox(width: 10),
+                                color: noteTextC),
+                            const SizedBox(width: 10),
                             Expanded(
                               child: Text(
                                 'Free shipping on orders above EGP 2,500',
                                 style: TextStyle(
-                                  color: Color(0xFF8A4B00),
+                                  color: noteTextC,
                                   fontWeight: FontWeight.w600,
                                   fontSize: 13,
                                 ),
@@ -455,7 +455,7 @@ class _FreeSampleScreenState extends State<FreeSampleScreen> {
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: const Color(0xFFD9D9D9)),
+                          border: Border.all(color: borderC),
                         ),
                         child: Row(
                           children: [
@@ -550,7 +550,7 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: const Color(0xFFD9D9D9)),
+                          border: Border.all(color: borderC),
                         ),
                         child: Row(
                           children: [
@@ -675,11 +675,13 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   int qty = 1;
   bool expanded = false;
 
-  Widget _pill(String text, {Color bg = const Color(0xFFF1F1F1), Color fg = Colors.black87}) =>
-      Container(
+  Widget _pill(String text, {Color? bg, Color? fg}) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
-        child: Text(text, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: fg)),
+        decoration: BoxDecoration(
+            color: bg ?? fillC, borderRadius: BorderRadius.circular(20)),
+        child: Text(text,
+            style: TextStyle(
+                fontSize: 12, fontWeight: FontWeight.w700, color: fg ?? softTextC)),
       );
 
   Widget _infoRow(IconData icon, String text, [VoidCallback? onTap]) => InkWell(
@@ -688,7 +690,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Row(
             children: [
-              Icon(icon, size: 22, color: const Color(0xFF8A4B00)),
+              Icon(icon, size: 22, color: noteTextC),
               const SizedBox(width: 12),
               Expanded(child: Text(text, style: const TextStyle(fontSize: 14))),
               if (onTap != null) const Icon(Icons.chevron_right, color: Colors.black38),
@@ -706,13 +708,16 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
       body: Column(
         children: [
           Container(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color(0xFFFFFFFF), Color(0xFFEDEDED)],
+                colors: settings.dark
+                    ? const [Color(0xFF3E3E42), Color(0xFF303034)]
+                    : const [Color(0xFFFFFFFF), Color(0xFFEDEDED)],
               ),
-              borderRadius: BorderRadius.vertical(bottom: Radius.circular(36)),
+              borderRadius:
+                  const BorderRadius.vertical(bottom: Radius.circular(36)),
             ),
             child: SafeArea(
               bottom: false,
@@ -837,7 +842,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFF7D6),
+                      color: noteBgC,
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Column(
@@ -1016,7 +1021,7 @@ class _CartScreenState extends State<CartScreen> {
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: const Color(0xFFD9D9D9)),
+                        border: Border.all(color: borderC),
                       ),
                       child: Row(
                         children: [
@@ -1209,7 +1214,7 @@ Widget _optionTile({
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: selected ? gold : const Color(0xFFBBBBBB),
+          color: selected ? gold : borderC,
           width: selected ? 2 : 1,
         ),
       ),
@@ -1379,7 +1384,7 @@ class _CheckoutShippingScreenState extends State<CheckoutShippingScreen> {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: const Color(0xFFBBBBBB)),
+              border: Border.all(color: borderC),
             ),
             child: Column(
               children: [
@@ -1488,7 +1493,7 @@ class _CheckoutPaymentScreenState extends State<CheckoutPaymentScreen> {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: const Color(0xFFBBBBBB)),
+              border: Border.all(color: borderC),
             ),
             child: Column(
               children: [
@@ -1536,7 +1541,7 @@ class CheckoutReviewScreen extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: const Color(0xFFBBBBBB)),
+              border: Border.all(color: borderC),
             ),
             child: Column(
               children: [
@@ -1572,7 +1577,7 @@ class CheckoutReviewScreen extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: const Color(0xFFBBBBBB)),
+              border: Border.all(color: borderC),
             ),
             child: Column(
               children: [
@@ -1640,7 +1645,7 @@ class CheckoutReviewScreen extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFBBBBBB)),
+        border: Border.all(color: borderC),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1707,7 +1712,7 @@ class OrderConfirmedScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: const Color(0xFFBBBBBB)),
+                  border: Border.all(color: borderC),
                 ),
                 child: Row(
                   children: [
@@ -1733,7 +1738,7 @@ class OrderConfirmedScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: const Color(0xFFBBBBBB)),
+                  border: Border.all(color: borderC),
                 ),
                 child: Column(
                   children: [

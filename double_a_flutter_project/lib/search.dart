@@ -219,7 +219,7 @@ class _SearchScreenState extends State<SearchScreen> {
       body: Column(
         children: [
           Container(
-            color: Colors.black,
+            color: headerC,
             child: SafeArea(
               bottom: false,
               child: Padding(

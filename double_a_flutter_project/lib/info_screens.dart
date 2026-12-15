@@ -499,7 +499,7 @@ class PaymentMethodsScreen extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-            color: selected ? gold : const Color(0xFFBBBBBB),
+            color: selected ? gold : borderC,
             width: selected ? 2 : 1),
       ),
       child: Row(
@@ -578,7 +578,7 @@ Widget _policyBox({
     decoration: BoxDecoration(
       color: color,
       borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: const Color(0xFFBBBBBB)),
+      border: Border.all(color: borderC),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -764,11 +764,11 @@ class ShippingPolicyScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
         children: [
           _policyBox(
-            color: const Color(0xFFFFF7D6),
-            children: const [
+            color: noteBgC,
+            children: [
               Text('FREE shipping on orders above EGP 2,500 nationwide!',
                   style: TextStyle(
-                      color: Color(0xFF8A4B00), fontWeight: FontWeight.w600)),
+                      color: noteTextC, fontWeight: FontWeight.w600)),
             ],
           ),
           _policyBox(title: 'Estimated Delivery Times', children: [
@@ -830,7 +830,7 @@ class _ContactScreenState extends State<ContactScreen> {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFBBBBBB)),
+            border: Border.all(color: borderC),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

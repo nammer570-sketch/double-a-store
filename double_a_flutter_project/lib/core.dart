@@ -50,10 +50,20 @@ final settings = AppSettings();
 Color get surfaceC => settings.dark ? const Color(0xFF1E1E20) : Colors.white;
 Color get fillC =>
     settings.dark ? const Color(0xFF2C2C2E) : const Color(0xFFF3F3F3);
-Color get textC => settings.dark ? Colors.white : ink;
+Color get textC => settings.dark ? const Color(0xFFE9E9EB) : ink;
 Color get mutedC => settings.dark ? Colors.white60 : Colors.black54;
 Color get softTextC => settings.dark ? Colors.white70 : Colors.black87;
 Color get btnC => settings.dark ? const Color(0xFF3A3A3C) : ink;
+Color get borderC =>
+    settings.dark ? const Color(0xFF38383B) : const Color(0xFFBBBBBB);
+Color get noteBgC =>
+    settings.dark ? const Color(0xFF2B2616) : const Color(0xFFFFF7D6);
+Color get noteTextC =>
+    settings.dark ? const Color(0xFFF2C14E) : const Color(0xFF8A4B00);
+Color get headerC => settings.dark ? const Color(0xFF111113) : Colors.black;
+List<Color> get photoPanelC => settings.dark
+    ? const [Color(0xFF47474B), Color(0xFF38383C)]
+    : const [Color(0xFFF8F8F8), Color(0xFFECECEC)];
 Color get dividerC => settings.dark ? Colors.white24 : Colors.black;
 
 const freeShippingFrom = 2500;
@@ -1570,7 +1580,7 @@ class ProductCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: surfaceC,
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: const Color(0xFFE6E6E6)),
+          border: Border.all(color: settings.dark ? borderC : const Color(0xFFE6E6E6)),
           boxShadow: const [
             BoxShadow(
               color: Color(0x14000000),
@@ -1588,10 +1598,10 @@ class ProductCard extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
+                        gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
-                          colors: [Color(0xFFF8F8F8), Color(0xFFECECEC)],
+                          colors: photoPanelC,
                         ),
                         borderRadius: BorderRadius.circular(16),
                       ),
