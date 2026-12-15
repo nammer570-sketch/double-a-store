@@ -6,6 +6,7 @@ import 'auth_screens.dart';
 import 'catalog.dart';
 import 'core.dart';
 import 'shop_screens.dart';
+import 'sync.dart';
 
 const firebaseOptions = FirebaseOptions(
   apiKey: 'AIzaSyD6Pb8ISbZLOSxajsgBOM-dg5GVjE-wKLI',
@@ -20,6 +21,14 @@ Future<void> main() async {
   await Firebase.initializeApp(options: firebaseOptions);
   await Prefs.init();
   settings.load();
+  ErrorLog.init();
+  FirebaseAuth.instance.authStateChanges().listen((u) {
+    if (u != null) {
+      CloudSync.start(u.uid);
+    } else {
+      CloudSync.stop();
+    }
+  });
   await Catalog.init();
   runApp(const DoubleAApp());
 }

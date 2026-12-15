@@ -55,7 +55,9 @@ class _AdminScreenState extends State<AdminScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-            child: Row(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
               children: [
                 ChoiceChip(
                   label: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
@@ -86,7 +88,15 @@ class _AdminScreenState extends State<AdminScreen> {
                   selectedColor: gold,
                   onSelected: (_) => setState(() => tab = 2),
                 ),
+                const SizedBox(width: 10),
+                ChoiceChip(
+                  label: const Text('Errors'),
+                  selected: tab == 3,
+                  selectedColor: gold,
+                  onSelected: (_) => setState(() => tab = 3),
+                ),
               ],
+            ),
             ),
           ),
           Expanded(
@@ -94,7 +104,9 @@ class _AdminScreenState extends State<AdminScreen> {
                   ? const _AdminList('orders')
                   : tab == 1
                       ? const _AdminList('messages')
-                      : const _ProductsTab()),
+                      : tab == 2
+                          ? const _ProductsTab()
+                          : const _ErrorsTab()),
         ],
       ),
     );
@@ -432,7 +444,7 @@ class _ProductsTabState extends State<_ProductsTab> {
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
                                             fontWeight: FontWeight.bold)),
-                                    Text('${p.price} EGP  -  ${p.category}',
+                                    Text('${p.price} EGP  -  ${p.category}${p.stock == null ? '' : '  -  Stock: ${p.stock}'}',
                                         style: const TextStyle(
                                             fontSize: 12,
                                             color: Colors.black54)),
@@ -486,6 +498,9 @@ class _ProductsTabState extends State<_ProductsTab> {
     final old = TextEditingController(text: p?.oldPrice?.toString() ?? '');
     final image = TextEditingController(text: p?.image ?? '');
     final desc = TextEditingController(text: p?.description ?? '');
+    final stockC = TextEditingController(text: p?.stock?.toString() ?? '');
+    final nameAr = TextEditingController(text: p?.nameAr ?? '');
+    final descAr = TextEditingController(text: p?.descriptionAr ?? '');
     final cats = allCategories.toList();
     var cat = p?.category ?? (cats.isNotEmpty ? cats.first : '');
     if (cat.isNotEmpty && !cats.contains(cat)) cats.add(cat);
@@ -545,6 +560,22 @@ class _ProductsTabState extends State<_ProductsTab> {
                     maxLines: 4,
                     decoration:
                         const InputDecoration(labelText: 'Description')),
+                TextField(
+                    controller: stockC,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                        labelText: 'Stock (pieces left, empty = not counted)')),
+                TextField(
+                    controller: nameAr,
+                    textDirection: TextDirection.rtl,
+                    decoration:
+                        const InputDecoration(labelText: 'Arabic name (optional)')),
+                TextField(
+                    controller: descAr,
+                    maxLines: 3,
+                    textDirection: TextDirection.rtl,
+                    decoration: const InputDecoration(
+                        labelText: 'Arabic description (optional)')),
                 CheckboxListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
@@ -640,6 +671,9 @@ class _ProductsTabState extends State<_ProductsTab> {
                   inStock: p?.inStock ?? true,
                   active: p?.active ?? true,
                   sort: sort,
+                  stock: int.tryParse(stockC.text.trim()),
+                  nameAr: nameAr.text.trim(),
+                  descriptionAr: descAr.text.trim(),
                 ).toMap();
                 try {
                   await Catalog.collection.doc(id).set(data);
@@ -653,6 +687,59 @@ class _ProductsTabState extends State<_ProductsTab> {
           ],
         ),
       ),
+    );
+  }
+}
+
+
+class _ErrorsTab extends StatelessWidget {
+  const _ErrorsTab();
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('errors')
+          .orderBy('createdAt', descending: true)
+          .limit(30)
+          .snapshots(),
+      builder: (context, snap) {
+        if (snap.hasError) {
+          return const Padding(
+            padding: EdgeInsets.all(24),
+            child: Text('Could not load. Check the Firestore rules for "errors".',
+                textAlign: TextAlign.center),
+          );
+        }
+        if (!snap.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final docs = snap.data!.docs;
+        if (docs.isEmpty) {
+          return const Center(child: Text('No app errors reported. Good!'));
+        }
+        return ListView.separated(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+          itemCount: docs.length,
+          separatorBuilder: (_, __) => const SizedBox(height: 8),
+          itemBuilder: (_, i) {
+            final e = docs[i].data();
+            return Container(
+              padding: const EdgeInsets.all(12),
+              decoration: _box(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(_when(e['createdAt']),
+                      style: const TextStyle(color: Colors.black54)),
+                  Text('${e['message']}',
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                ],
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }

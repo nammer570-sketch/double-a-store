@@ -896,10 +896,10 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                 children: [
                   Expanded(
                     child: GoldButton(
-                      label: p.inStock ? 'Buy now' : 'Sold out',
+                      label: p.available ? 'Buy now' : 'Sold out',
                       height: 52,
                       fontSize: 19,
-                      onPressed: !p.inStock
+                      onPressed: !p.available
                           ? null
                           : () {
                               HapticFeedback.lightImpact();
@@ -919,14 +919,14 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                           foregroundColor: Colors.white,
                           shape: const StadiumBorder(),
                         ),
-                        onPressed: !p.inStock
+                        onPressed: !p.available
                             ? null
                             : () {
                                 HapticFeedback.lightImpact();
                                 app.add(p.id, qty);
                                 showMsg(context, 'Added to cart');
                               },
-                        child: Text(p.inStock ? 'Add to cart' : 'Out of stock',
+                        child: Text(p.available ? 'Add to cart' : 'Out of stock',
                             style: TextStyle(
                                 fontSize: 19, fontWeight: FontWeight.bold)),
                       ),

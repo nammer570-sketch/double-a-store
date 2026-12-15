@@ -9,6 +9,7 @@ import 'i18n.dart';
 import 'info_screens.dart';
 import 'orders.dart';
 import 'shop_screens.dart';
+import 'sync.dart';
 
 export 'i18n.dart' show Text, tr;
 
@@ -178,6 +179,7 @@ String pk(String key) {
 
 Future<void> logout(BuildContext context) async {
   Navigator.of(context).popUntil((r) => r.isFirst);
+  CloudSync.stop();
   app.reset();
   try {
     await GoogleSignIn().signOut();
@@ -199,6 +201,14 @@ class Product {
   final bool inStock, active;
   final int sort;
 
+  /// Pieces left. null = not tracked (only the In stock switch is used).
+  final int? stock;
+
+  /// Optional Arabic texts, shown when the app is in Arabic.
+  final String nameAr, descriptionAr;
+
+  bool get available => active && inStock && (stock == null || stock! > 0);
+
   const Product({
     required this.id,
     required this.name,
@@ -214,6 +224,9 @@ class Product {
     this.inStock = true,
     this.active = true,
     this.sort = 0,
+    this.stock,
+    this.nameAr = '',
+    this.descriptionAr = '',
   });
 
   Map<String, dynamic> toMap() => {
@@ -230,6 +243,9 @@ class Product {
         'inStock': inStock,
         'active': active,
         'sort': sort,
+        'stock': stock,
+        'nameAr': nameAr,
+        'descriptionAr': descriptionAr,
       };
 
   factory Product.fromMap(String id, Map<String, dynamic> m) {
@@ -250,6 +266,9 @@ class Product {
       inStock: flag('inStock', true),
       active: flag('active', true),
       sort: (m['sort'] as num?)?.toInt() ?? 0,
+      stock: (m['stock'] as num?)?.toInt(),
+      nameAr: str('nameAr'),
+      descriptionAr: str('descriptionAr'),
     );
   }
 }
@@ -873,14 +892,14 @@ class AppState extends ChangeNotifier {
   void refresh() {
     cart.removeWhere((id, _) {
       final p = findProduct(id);
-      return p == null || !p.active || !p.inStock;
+      return p == null || !p.available;
     });
     notifyListeners();
   }
 
   void add(String id, [int n = 1]) {
     final p = findProduct(id);
-    if (p != null && (!p.inStock || !p.active)) return;
+    if (p != null && !p.available) return;
     cart[id] = (cart[id] ?? 0) + n;
     notifyListeners();
   }
@@ -1616,6 +1635,28 @@ class ProductCard extends StatelessWidget {
                     left: 6,
                     child: HeartButton(product.id),
                   ),
+                  if (product.stock != null &&
+                      product.stock! > 0 &&
+                      product.stock! <= 5)
+                    Positioned(
+                      bottom: 6,
+                      left: 6,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: Colors.red,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          'Only ${product.stock} left',
+                          style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white),
+                        ),
+                      ),
+                    ),
                   if (discount > 0)
                     Positioned(
                       top: 10,
@@ -1659,7 +1700,7 @@ class ProductCard extends StatelessWidget {
                   foregroundColor: Colors.white,
                   shape: const StadiumBorder(),
                 ),
-                onPressed: !product.inStock
+                onPressed: !product.available
                     ? null
                     : () {
                         HapticFeedback.lightImpact();
@@ -1667,7 +1708,7 @@ class ProductCard extends StatelessWidget {
                         showMsg(context, 'Added to cart');
                       },
                 child: Text(
-                  product.inStock ? 'Add to cart' : 'Sold out',
+                  product.available ? 'Add to cart' : 'Sold out',
                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                 ),
               ),

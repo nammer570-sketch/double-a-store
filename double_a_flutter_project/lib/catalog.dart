@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'core.dart';
+import 'i18n.dart';
 
 /// Loads the product catalog from Firestore ("products"). If the collection is
 /// empty or unreachable, the built-in catalog in core.dart keeps working.
@@ -22,6 +23,11 @@ class Catalog {
     if (list.isEmpty) return;
     list.sort((a, b) => a.sort.compareTo(b.sort));
     allProducts = list;
+    dynamicAr.clear();
+    for (final p in list) {
+      if (p.nameAr.isNotEmpty) dynamicAr[p.name] = p.nameAr;
+      if (p.descriptionAr.isNotEmpty) dynamicAr[p.description] = p.descriptionAr;
+    }
     app.refresh();
   }
 

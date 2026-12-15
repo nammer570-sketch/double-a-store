@@ -6,6 +6,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'admin.dart';
 import 'core.dart';
 import 'orders.dart';
+import 'sync.dart';
 
 // Store contact details (shown on the Contact Us screen).
 const contactWhatsapp = '01005506424';
@@ -209,6 +210,7 @@ Future<void> _deleteAccount(BuildContext context) async {
     return;
   }
   nav.popUntil((r) => r.isFirst);
+  CloudSync.stop();
   app.reset();
   try {
     await GoogleSignIn().signOut();

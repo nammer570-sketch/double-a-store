@@ -2,9 +2,16 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart' hide Text;
 
+import 'admin.dart';
 import 'catalog.dart';
 import 'core.dart';
+import 'info_screens.dart';
 import 'shop_screens.dart';
+
+class _StockError implements Exception {
+  final String message;
+  _StockError(this.message);
+}
 
 /// Saves the current cart as an order in Firestore (collection "orders").
 /// Returns null on success, or an error message to show the customer.
@@ -18,26 +25,8 @@ Future<String?> saveOrder({
   final user = FirebaseAuth.instance.currentUser;
   if (user == null) return 'Please log in again.';
   try {
-    // Make sure nothing in the cart has been hidden or sold out meanwhile.
-    try {
-      final db = FirebaseFirestore.instance;
-      for (final id in app.cart.keys) {
-        final d = await db
-            .collection('products')
-            .doc(id)
-            .get()
-            .timeout(const Duration(seconds: 6));
-        final m = d.data();
-        if (m != null && (m['inStock'] == false || m['active'] == false)) {
-          await Catalog.init();
-          app.refresh();
-          return '${m['name'] ?? 'An item'} is no longer available. '
-              'It was removed from your cart.';
-        }
-      }
-    } catch (_) {
-      // Could not check: let the order go through.
-    }
+    final db = FirebaseFirestore.instance;
+    final orderRef = db.collection('orders').doc();
     final items = [
       for (final e in app.cart.entries)
         {
@@ -47,14 +36,15 @@ Future<String?> saveOrder({
           'price': productById(e.key).price,
         },
     ];
-    await FirebaseFirestore.instance.collection('orders').add({
+    final data = {
       'number': number,
       'uid': user.uid,
       'email': user.email,
       'name': Prefs.get(pk('fullName')),
       'phone': Prefs.get(pk('phone')),
       'governorate': savedGovernorate,
-      'address': '${savedGovernorate.isEmpty ? '' : '$savedGovernorate - '}${Prefs.get(pk('address'))}',
+      'address':
+          '${savedGovernorate.isEmpty ? '' : '$savedGovernorate - '}${Prefs.get(pk('address'))}',
       'items': items,
       'subtotal': app.subtotal,
       'discount': app.discount,
@@ -64,8 +54,42 @@ Future<String?> saveOrder({
       'express': express,
       'status': 'New',
       'createdAt': FieldValue.serverTimestamp(),
-    }).timeout(const Duration(seconds: 15));
+    };
+    final cart = Map<String, int>.of(app.cart);
+    // One transaction: check the stock, lower it, and save the order together.
+    await db.runTransaction((tx) async {
+      final seen = <String, Map<String, dynamic>?>{};
+      for (final id in cart.keys) {
+        final snap = await tx.get(db.collection('products').doc(id));
+        seen[id] = snap.data();
+      }
+      for (final e in cart.entries) {
+        final m = seen[e.key];
+        if (m == null) continue; // built-in product not in the database yet
+        final name = '${m['name'] ?? 'An item'}';
+        if (m['active'] == false || m['inStock'] == false) {
+          throw _StockError(
+              '$name is no longer available. It was removed from your cart.');
+        }
+        final st = (m['stock'] as num?)?.toInt();
+        if (st != null && st < e.value) {
+          throw _StockError(
+              st <= 0 ? '$name is sold out.' : 'Only $st of $name left.');
+        }
+      }
+      for (final e in cart.entries) {
+        final st = (seen[e.key]?['stock'] as num?)?.toInt();
+        if (st != null) {
+          tx.update(db.collection('products').doc(e.key), {'stock': st - e.value});
+        }
+      }
+      tx.set(orderRef, data);
+    }).timeout(const Duration(seconds: 20));
     return null;
+  } on _StockError catch (e) {
+    await Catalog.init();
+    app.refresh();
+    return e.message;
   } on FirebaseException catch (e) {
     if (e.code == 'permission-denied') {
       return 'The store could not save your order (permissions). Please contact us.';
@@ -319,6 +343,16 @@ class _OrderCard extends StatelessWidget {
               Text('${o['payment']}',
                   style: TextStyle(color: mutedC, fontSize: 13)),
             ],
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: () => openLink(
+                  context,
+                  'https://wa.me/$contactWhatsappIntl?text=${Uri.encodeComponent('Hello Double A, I have a question about my order ${o['number']}')}'),
+              icon: const Icon(Icons.chat, size: 18),
+              label: const Text('Ask about this order'),
+            ),
           ),
           if (status == 'New')
             Align(

@@ -7,7 +7,9 @@ import 'core.dart';
 /// Anything not found (product names, user text) is returned unchanged.
 String tr(String s) {
   if (!settings.ar) return s;
-  final direct = _ar[s];
+  final dyn = dynamicAr[s];
+  if (dyn != null) return dyn;
+  final direct = _ar[s] ?? _arNew[s];
   if (direct != null) return direct;
   for (final t in _templates) {
     final match = t.pattern.firstMatch(s);
@@ -48,7 +50,18 @@ class _Tpl {
   const _Tpl(this.pattern, this.result);
 }
 
+/// Arabic names and descriptions typed by the admin (English text -> Arabic).
+final Map<String, String> dynamicAr = {};
+
+const _arNew = <String, String>{
+  'Ask about this order': 'اسأل عن هذا الطلب',
+};
+
 final _templates = <_Tpl>[
+  _Tpl(RegExp(r'^Only (\d+) left$'), 'متبقي {0} فقط'),
+  _Tpl(RegExp(r'^(.+) is sold out\.$'), '{0} نفد من المخزون.'),
+  _Tpl(RegExp(r'^Only (\d+) of (.+) left\.$'), 'المتبقي {0} فقط من {1}.'),
+  _Tpl(RegExp(r'^(.+) is no longer available\. It was removed from your cart\.$'), '{0} لم يعد متوفراً وتمت إزالته من سلتك.'),
   _Tpl(RegExp(r'^Add (\d+) EGP more for FREE shipping$'), 'أضف {0} ج.م للحصول على شحن مجاني'),
   _Tpl(RegExp(r'^Free shipping on orders above (\d+) EGP$'), 'شحن مجاني للطلبات فوق {0} ج.م'),
   _Tpl(RegExp(r'^Items : \((\d+)\)$'), 'المنتجات : ({0})'),
