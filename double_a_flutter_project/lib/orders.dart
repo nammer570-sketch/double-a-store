@@ -53,7 +53,8 @@ Future<String?> saveOrder({
       'email': user.email,
       'name': Prefs.get(pk('fullName')),
       'phone': Prefs.get(pk('phone')),
-      'address': Prefs.get(pk('address')),
+      'governorate': savedGovernorate,
+      'address': '${savedGovernorate.isEmpty ? '' : '$savedGovernorate - '}${Prefs.get(pk('address'))}',
       'items': items,
       'subtotal': app.subtotal,
       'discount': app.discount,
@@ -125,7 +126,7 @@ class MyOrdersScreen extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
                   itemCount: docs.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 12),
-                  itemBuilder: (_, i) => _OrderCard(docs[i].data()),
+                  itemBuilder: (_, i) => _OrderCard(docs[i].data(), docs[i].reference),
                 );
               },
             ),
@@ -225,7 +226,37 @@ class OrderTimeline extends StatelessWidget {
 
 class _OrderCard extends StatelessWidget {
   final Map<String, dynamic> o;
-  const _OrderCard(this.o);
+  final DocumentReference<Map<String, dynamic>> ref;
+  const _OrderCard(this.o, this.ref);
+
+  Future<void> _cancel(BuildContext context) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Cancel this order?'),
+        content: const Text('The store will not prepare or ship it.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Keep order')),
+          TextButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Cancel order',
+                  style: TextStyle(color: Colors.red))),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await ref.update({'status': 'Cancelled'});
+      if (context.mounted) showMsg(context, 'Your order was cancelled.');
+    } catch (_) {
+      if (context.mounted) {
+        showMsg(context,
+            'Could not cancel. The order may already be confirmed. Contact us.');
+      }
+    }
+  }
 
   Product? _find(String id) {
     return findProduct(id);
@@ -289,6 +320,17 @@ class _OrderCard extends StatelessWidget {
                   style: const TextStyle(color: Colors.black54, fontSize: 13)),
             ],
           ),
+          if (status == 'New')
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: () => _cancel(context),
+                icon: const Icon(Icons.cancel_outlined,
+                    size: 18, color: Colors.red),
+                label: const Text('Cancel order',
+                    style: TextStyle(color: Colors.red)),
+              ),
+            ),
           Align(
             alignment: Alignment.centerRight,
             child: TextButton.icon(

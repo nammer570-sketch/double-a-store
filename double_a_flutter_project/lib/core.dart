@@ -20,6 +20,45 @@ const darkBg = Color(0xFF0B0B0B);
 const freeShippingFrom = 2500;
 const standardShippingFee = 80;
 const expressShippingFee = 110;
+
+/// Standard shipping fee per governorate (EGP). Edit the numbers here.
+const _feeNear = 60; // Cairo, Giza
+const _feeMid = 80; // Alexandria, Delta, Canal
+const _feeFar = 100; // Upper Egypt, Red Sea, Sinai, Matrouh
+const governorateFees = <String, int>{
+  'Cairo': _feeNear,
+  'Giza': _feeNear,
+  'Alexandria': _feeMid,
+  'Qalyubia': _feeMid,
+  'Sharqia': _feeMid,
+  'Dakahlia': _feeMid,
+  'Gharbia': _feeMid,
+  'Monufia': _feeMid,
+  'Beheira': _feeMid,
+  'Kafr El Sheikh': _feeMid,
+  'Damietta': _feeMid,
+  'Port Said': _feeMid,
+  'Ismailia': _feeMid,
+  'Suez': _feeMid,
+  'Faiyum': _feeFar,
+  'Beni Suef': _feeFar,
+  'Minya': _feeFar,
+  'Assiut': _feeFar,
+  'Sohag': _feeFar,
+  'Qena': _feeFar,
+  'Luxor': _feeFar,
+  'Aswan': _feeFar,
+  'Red Sea': _feeFar,
+  'New Valley': _feeFar,
+  'Matrouh': _feeFar,
+  'North Sinai': _feeFar,
+  'South Sinai': _feeFar,
+};
+
+/// Express (next day) delivery is only offered in these governorates.
+const expressGovernorates = ['Cairo', 'Giza', 'Alexandria'];
+
+String get savedGovernorate => Prefs.get(pk('governorate'));
 const promoCode = 'GYM25';
 
 // ---------------------------------------------------------------------------
@@ -763,8 +802,15 @@ class AppState extends ChangeNotifier {
 
   int get discount => promo == promoCode ? (subtotal * 25 / 100).round() : 0;
 
-  int get standardShipping =>
-      (subtotal == 0 || subtotal >= freeShippingFrom) ? 0 : standardShippingFee;
+  int get standardShipping {
+    if (subtotal == 0 || subtotal >= freeShippingFrom) return 0;
+    return governorateFees[savedGovernorate] ?? standardShippingFee;
+  }
+
+  /// False until the customer has chosen a governorate (fee is an estimate).
+  bool get shippingKnown =>
+      subtotal >= freeShippingFrom ||
+      governorateFees.containsKey(savedGovernorate);
 
   int get total => subtotal - discount + standardShipping;
 
@@ -1310,6 +1356,8 @@ class AppDrawer extends StatelessWidget {
       _DrawerItem(Icons.replay, 'Return Policy', () => const ReturnPolicyScreen()),
       _DrawerItem(Icons.swap_horiz, 'Exchange Policy', () => const ExchangePolicyScreen()),
       _DrawerItem(Icons.local_shipping_outlined, 'Shipping Policy', () => const ShippingPolicyScreen()),
+      _DrawerItem(Icons.privacy_tip_outlined, 'Privacy Policy', () => const PrivacyPolicyScreen()),
+      _DrawerItem(Icons.description_outlined, 'Terms of Use', () => const TermsScreen()),
       _DrawerItem(Icons.support_agent, 'Contact Us', () => const ContactScreen()),
       _DrawerItem(Icons.notifications_none, 'Notifications', () => const NotificationsScreen()),
       if (isAdmin)

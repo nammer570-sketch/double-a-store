@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import 'admin.dart';
 import 'core.dart';
@@ -144,6 +145,137 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: const Text('Log out',
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
           ),
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: () => _deleteAccount(context),
+            child: const Text('Delete my account',
+                style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+Future<void> _deleteAccount(BuildContext context) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: const Text('Delete your account?'),
+      content: const Text(
+          'Your login and profile will be removed and cannot be recovered. '
+          'Past orders stay with the store only for delivery and accounting.'),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Cancel')),
+        TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Delete', style: TextStyle(color: Colors.red))),
+      ],
+    ),
+  );
+  if (ok != true) return;
+  final user = FirebaseAuth.instance.currentUser;
+  if (user == null) return;
+  final nav = Navigator.of(context);
+  try {
+    await user.delete();
+  } on FirebaseAuthException catch (e) {
+    if (!context.mounted) return;
+    showMsg(
+        context,
+        e.code == 'requires-recent-login'
+            ? 'For your safety, log out, log in again, then delete your account right away.'
+            : 'Could not delete the account. Try again later.');
+    return;
+  } catch (_) {
+    if (context.mounted) showMsg(context, 'Could not delete the account.');
+    return;
+  }
+  nav.popUntil((r) => r.isFirst);
+  app.reset();
+  try {
+    await GoogleSignIn().signOut();
+  } catch (_) {}
+  await FirebaseAuth.instance.signOut();
+}
+
+// ---------------------------------------------------------------------------
+// Privacy policy and terms
+// ---------------------------------------------------------------------------
+
+class PrivacyPolicyScreen extends StatelessWidget {
+  const PrivacyPolicyScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return PageShell(
+      title: 'Privacy Policy',
+      centerTitle: true,
+      bell: false,
+      showNav: false,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+        children: [
+          _policyBox(title: 'What we collect', children: const [
+            Text('Your email, name, phone number and delivery address, the '
+                'orders you place, and the messages you send us.'),
+          ]),
+          _policyBox(title: 'Why we use it', children: const [
+            Text('Only to create your account, prepare and deliver your orders, '
+                'show your order status and answer your messages.'),
+          ]),
+          _policyBox(title: 'Where it is kept', children: const [
+            Text('In Google Firebase (secure cloud storage). We do not sell '
+                'your data and we do not share it with advertisers. Your phone '
+                'number and address are seen only by the store and the '
+                'delivery company.'),
+          ]),
+          _policyBox(title: 'Your choices', children: [
+            const Text('You can edit your details in Profile at any time. You '
+                'can delete your account from Profile, Delete my account. '
+                'Questions? Write to us:'),
+            const SizedBox(height: 6),
+            const Text(contactEmail,
+                style: TextStyle(fontWeight: FontWeight.bold)),
+          ]),
+        ],
+      ),
+    );
+  }
+}
+
+class TermsScreen extends StatelessWidget {
+  const TermsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return PageShell(
+      title: 'Terms of Use',
+      centerTitle: true,
+      bell: false,
+      showNav: false,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+        children: [
+          _policyBox(title: 'Orders', children: const [
+            Text('An order is confirmed when the store accepts it. You can '
+                'cancel it from My Orders while it is still New.'),
+          ]),
+          _policyBox(title: 'Prices and stock', children: const [
+            Text('Prices are in Egyptian pounds. A product may sell out; in '
+                'that case we will contact you or cancel that item.'),
+          ]),
+          _policyBox(title: 'Payment and delivery', children: const [
+            Text('Payment is cash on delivery. Delivery fees and times follow '
+                'the Shipping Policy. Returns and exchanges follow the Return '
+                'and Exchange Policies.'),
+          ]),
+          _policyBox(title: 'Your account', children: const [
+            Text('Keep your login private. Give correct phone and address '
+                'details so we can deliver.'),
+          ]),
         ],
       ),
     );
@@ -630,9 +762,11 @@ class ShippingPolicyScreen extends StatelessWidget {
             _dotted('Upper Egypt & Red Sea', '3 - 5 Business Days'),
           ]),
           _policyBox(title: 'Shipping Rates', children: [
-            _dotted('Standard Flat Rate', 'EGP $standardShippingFee'),
+            _dotted('Cairo & Giza', 'EGP 60'),
+            _dotted('Alexandria, Delta & Canal', 'EGP 80'),
+            _dotted('Upper Egypt, Red Sea, Sinai & Matrouh', 'EGP 100'),
             _dotted('Orders >= EGP $freeShippingFrom', 'FREE'),
-            _dotted('Express (next day)', 'EGP $expressShippingFee'),
+            _dotted('Express (Cairo, Giza, Alexandria)', 'EGP $expressShippingFee'),
           ]),
           _policyBox(title: 'Order Tracking & Guidelines', children: [
             _dotted('Delivery Days', 'Sun - Thu'),

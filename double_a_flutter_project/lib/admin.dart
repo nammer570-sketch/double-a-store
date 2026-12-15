@@ -58,7 +58,16 @@ class _AdminScreenState extends State<AdminScreen> {
             child: Row(
               children: [
                 ChoiceChip(
-                  label: const Text('Orders'),
+                  label: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                    stream: FirebaseFirestore.instance
+                        .collection('orders')
+                        .where('status', isEqualTo: 'New')
+                        .snapshots(),
+                    builder: (_, snap) {
+                      final n = snap.data?.docs.length ?? 0;
+                      return Text(n > 0 ? 'Orders ($n new)' : 'Orders');
+                    },
+                  ),
                   selected: tab == 0,
                   selectedColor: gold,
                   onSelected: (_) => setState(() => tab = 0),

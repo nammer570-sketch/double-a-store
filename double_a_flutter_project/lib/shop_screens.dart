@@ -1124,7 +1124,7 @@ class _CartScreenState extends State<CartScreen> {
                         'Shipping:',
                         app.standardShipping == 0
                             ? 'FREE'
-                            : '${app.standardShipping} EGP'),
+                            : '${app.standardShipping} EGP${app.shippingKnown ? '' : ' (est.)'}'),
                     const Divider(color: Colors.black),
                     SummaryRow('Total:', '${app.total} EGP', bold: true),
                     const SizedBox(height: 10),
@@ -1155,8 +1155,11 @@ class CheckoutData {
   static bool express = false;
   static String payment = 'Cash On Delivery (COD)';
 
+  static bool get expressAvailable =>
+      expressGovernorates.contains(savedGovernorate);
+
   static int get shipping =>
-      express ? expressShippingFee : app.standardShipping;
+      (express && expressAvailable) ? expressShippingFee : app.standardShipping;
 
   static int get total => app.subtotal - app.discount + shipping;
 }
@@ -1247,6 +1250,7 @@ class _CheckoutShippingScreenState extends State<CheckoutShippingScreen> {
   late final nameC = TextEditingController(text: Prefs.get(pk('fullName')));
   late final phoneC = TextEditingController(text: Prefs.get(pk('phone')));
   late final addressC = TextEditingController(text: Prefs.get(pk('address')));
+  String gov = savedGovernorate;
 
   @override
   void dispose() {
@@ -1269,6 +1273,10 @@ class _CheckoutShippingScreenState extends State<CheckoutShippingScreen> {
           'Enter a valid Egyptian mobile number, 11 digits, for example 01012345678.');
       return;
     }
+    if (!governorateFees.containsKey(gov)) {
+      showMsg(context, 'Please choose your governorate.');
+      return;
+    }
     if (addressC.text.trim().length < 8) {
       showMsg(context,
           'Please write a full address: street, building, area and city.');
@@ -1277,6 +1285,8 @@ class _CheckoutShippingScreenState extends State<CheckoutShippingScreen> {
     await Prefs.set(pk('fullName'), nameC.text.trim());
     await Prefs.set(pk('phone'), phoneC.text.trim());
     await Prefs.set(pk('address'), addressC.text.trim());
+    await Prefs.set(pk('governorate'), gov);
+    if (!CheckoutData.expressAvailable) CheckoutData.express = false;
     if (!mounted) return;
     Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => const CheckoutPaymentScreen()));
@@ -1305,8 +1315,33 @@ class _CheckoutShippingScreenState extends State<CheckoutShippingScreen> {
               keyboard: TextInputType.phone,
               icon: Icons.phone),
           const SizedBox(height: 10),
+          DropdownButtonFormField<String>(
+            value: governorateFees.containsKey(gov) ? gov : null,
+            isExpanded: true,
+            decoration: InputDecoration(
+              hintText: 'Governorate',
+              prefixIcon: const Icon(Icons.map_outlined),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: Color(0xFFDDDDDD)),
+              ),
+            ),
+            items: [
+              for (final g in governorateFees.keys)
+                DropdownMenuItem(value: g, child: Text(g)),
+            ],
+            onChanged: (v) async {
+              if (v == null) return;
+              await Prefs.set(pk('governorate'), v);
+              setState(() {
+                gov = v;
+                if (!CheckoutData.expressAvailable) CheckoutData.express = false;
+              });
+            },
+          ),
+          const SizedBox(height: 10),
           LightField(
-              hint: 'Address',
+              hint: 'Address (street, building, area)',
               controller: addressC,
               maxLines: 2,
               icon: Icons.location_on_outlined),
@@ -1323,12 +1358,24 @@ class _CheckoutShippingScreenState extends State<CheckoutShippingScreen> {
             selected: !CheckoutData.express,
             onTap: () => setState(() => CheckoutData.express = false),
           ),
-          _optionTile(
-            title: 'Express Delivery :',
-            subtitle: 'Next day',
-            trailing: '$expressShippingFee EGP',
-            selected: CheckoutData.express,
-            onTap: () => setState(() => CheckoutData.express = true),
+          Opacity(
+            opacity: CheckoutData.expressAvailable ? 1 : 0.45,
+            child: _optionTile(
+              title: 'Express Delivery :',
+              subtitle: CheckoutData.expressAvailable
+                  ? 'Next day'
+                  : 'Next day (Cairo, Giza and Alexandria only)',
+              trailing: '$expressShippingFee EGP',
+              selected: CheckoutData.express && CheckoutData.expressAvailable,
+              onTap: () {
+                if (!CheckoutData.expressAvailable) {
+                  showMsg(context,
+                      'Express delivery is available in Cairo, Giza and Alexandria only.');
+                  return;
+                }
+                setState(() => CheckoutData.express = true);
+              },
+            ),
           ),
           Container(
             padding: const EdgeInsets.all(14),
