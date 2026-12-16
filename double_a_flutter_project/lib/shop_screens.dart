@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'admin.dart';
 import 'catalog.dart';
 import 'core.dart';
+import 'product3d.dart';
 import 'fx.dart';
 import 'extras.dart';
 import 'info_screens.dart';
@@ -854,7 +855,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       ],
                     ),
                   ),
-                  SizedBox(
+                  Stack(
+                    children: [
+                      SizedBox(
                     height: MediaQuery.of(context).size.height * 0.36,
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(40, 6, 40, 24),
@@ -866,6 +869,45 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                         ),
                       ),
                     ),
+                  ),
+                      Positioned(
+                        right: 18,
+                        bottom: 10,
+                        child: Pressable(
+                          onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                  builder: (_) =>
+                                      Product3DViewScreen(product: p))),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 9),
+                            decoration: BoxDecoration(
+                              color: ink,
+                              borderRadius: BorderRadius.circular(20),
+                              boxShadow: const [
+                                BoxShadow(
+                                    color: Colors.black26,
+                                    blurRadius: 8,
+                                    offset: Offset(0, 3)),
+                              ],
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.view_in_ar_outlined,
+                                    color: gold, size: 18),
+                                SizedBox(width: 6),
+                                Text('3D view',
+                                    style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700)),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

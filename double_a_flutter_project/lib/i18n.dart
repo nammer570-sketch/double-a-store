@@ -55,6 +55,10 @@ final Map<String, String> dynamicAr = {};
 
 const _arNew = <String, String>{
   'Cart': 'السلة',
+  '3D view': 'عرض 3D',
+  'Drag to rotate, pinch to zoom': 'اسحب للتدوير وقرّب بإصبعين',
+  'Auto-rotate': 'دوران تلقائي',
+  'Reset view': 'إعادة الضبط',
   'Sound effects': 'المؤثرات الصوتية',
   'Ask about this order': 'اسأل عن هذا الطلب',
   'Reviews': 'التقييمات',
