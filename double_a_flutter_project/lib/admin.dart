@@ -110,6 +110,13 @@ class _AdminScreenState extends State<AdminScreen> {
                   selectedColor: gold,
                   onSelected: (_) => setState(() => tab = 5),
                 ),
+                const SizedBox(width: 10),
+                ChoiceChip(
+                  label: const Text('Reports'),
+                  selected: tab == 6,
+                  selectedColor: gold,
+                  onSelected: (_) => setState(() => tab = 6),
+                ),
               ],
             ),
             ),
@@ -125,7 +132,9 @@ class _AdminScreenState extends State<AdminScreen> {
                               ? const _PromosTab()
                               : tab == 4
                                   ? const _ErrorsTab()
-                                  : const _AppTab()),
+                                  : tab == 5
+                                      ? const _AppTab()
+                                      : const _ReportsTab()),
         ],
       ),
     );
@@ -525,6 +534,11 @@ class _ProductsTabState extends State<_ProductsTab> {
                     icon: const Icon(Icons.add),
                     label: const Text('Add'),
                   ),
+                  IconButton(
+                    tooltip: 'Change prices together',
+                    onPressed: items.isEmpty ? null : () => _bulk(context, items),
+                    icon: const Icon(Icons.price_change_outlined),
+                  ),
                 ],
               ),
             ),
@@ -651,6 +665,94 @@ class _ProductsTabState extends State<_ProductsTab> {
     );
   }
 
+  Future<void> _bulk(BuildContext context, List<Product> items) async {
+    final cats = ['All categories', ...allCategories];
+    var cat = cats.first;
+    final pctC = TextEditingController();
+    var sale = false;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) {
+          final pct = double.tryParse(pctC.text.trim());
+          final targets = items
+              .where((p) => cat == cats.first || p.category == cat)
+              .toList();
+          return AlertDialog(
+            title: const Text('Change prices together'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DropdownButtonFormField<String>(
+                    value: cat,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Category'),
+                    items: [
+                      for (final c in cats)
+                        DropdownMenuItem(value: c, child: Text(c)),
+                    ],
+                    onChanged: (v) => setD(() => cat = v ?? cat),
+                  ),
+                  TextField(
+                    controller: pctC,
+                    keyboardType: const TextInputType.numberWithOptions(
+                        signed: true, decimal: true),
+                    onChanged: (_) => setD(() {}),
+                    decoration: const InputDecoration(
+                        labelText: 'Percent (10 = raise 10%, -15 = lower 15%)'),
+                  ),
+                  if (pct != null && pct < 0)
+                    CheckboxListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Show the old price as a sale'),
+                      value: sale,
+                      onChanged: (v) => setD(() => sale = v ?? false),
+                    ),
+                  const SizedBox(height: 8),
+                  Text(pct == null
+                      ? 'Enter a percent.'
+                      : '${targets.length} products will change. Prices are rounded to the nearest 5.'),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Cancel')),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                    backgroundColor: gold, foregroundColor: ink),
+                onPressed: (pct == null || pct == 0 || pct < -90 || pct > 300 || targets.isEmpty)
+                    ? null
+                    : () async {
+                        try {
+                          final batch = FirebaseFirestore.instance.batch();
+                          for (final p in targets) {
+                            var np = (p.price * (1 + pct / 100) / 5).round() * 5;
+                            if (np < 5) np = 5;
+                            batch.update(Catalog.collection.doc(p.id), {
+                              'price': np,
+                              if (sale && pct < 0) 'oldPrice': p.price,
+                            });
+                          }
+                          await batch.commit();
+                          if (ctx.mounted) Navigator.pop(ctx);
+                          if (mounted) showMsg(this.context, 'Prices updated.');
+                        } catch (_) {
+                          if (ctx.mounted) showMsg(ctx, 'Could not update prices.');
+                        }
+                      },
+                child: const Text('Apply'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   Future<void> _edit(BuildContext context, Product? p, int sort) async {
     final name = TextEditingController(text: p?.name ?? '');
     final sub = TextEditingController(text: p?.subtitle ?? '');
@@ -767,6 +869,25 @@ class _ProductsTabState extends State<_ProductsTab> {
             ),
           ),
           actions: [
+            if (p != null)
+              TextButton(
+                onPressed: () async {
+                  try {
+                    final id = 'p${DateTime.now().millisecondsSinceEpoch}';
+                    await Catalog.collection.doc(id).set({
+                      ...p.toMap(),
+                      'name': '${p.name} (copy)',
+                      'active': false,
+                    });
+                    if (ctx.mounted) Navigator.pop(ctx);
+                    if (mounted) {
+                      showMsg(this.context,
+                          'Copy created. It is hidden until you turn on Visible.');
+                    }
+                  } catch (_) {}
+                },
+                child: const Text('Duplicate'),
+              ),
             if (p != null)
               TextButton(
                 onPressed: () async {
@@ -1168,6 +1289,15 @@ class _PromosTab extends StatelessWidget {
                           _col.doc('GYM25').set({'percent': 25, 'active': true}),
                       child: const Text('Create GYM25 (25%)'),
                     ),
+                  if (!docs.any((d) => d.id == 'BIRTHDAY')) ...[
+                    const SizedBox(width: 8),
+                    OutlinedButton(
+                      onPressed: () => _col
+                          .doc('BIRTHDAY')
+                          .set({'percent': 10, 'active': true}),
+                      child: const Text('Create BIRTHDAY (10%)'),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -1321,6 +1451,144 @@ class _AppTabState extends State<_AppTab> {
           child: Text(busy ? 'Saving...' : 'Save'),
         ),
       ],
+    );
+  }
+}
+
+
+class _ReportsTab extends StatelessWidget {
+  const _ReportsTab();
+
+  Widget _stat(String label, String value) => Expanded(
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+          decoration: _box(),
+          child: Column(
+            children: [
+              Text(value,
+                  style: const TextStyle(
+                      fontSize: 17, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 2),
+              Text(label,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 11, color: Colors.black54)),
+            ],
+          ),
+        ),
+      );
+
+  Widget _title(String t) => Padding(
+        padding: const EdgeInsets.only(top: 16, bottom: 6),
+        child: Text(t,
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance.collection('orders').snapshots(),
+      builder: (context, snap) {
+        if (snap.hasError) {
+          return const Center(child: Text('Could not load.'));
+        }
+        if (!snap.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        var orders = 0, sales = 0;
+        final customers = <String>{};
+        final qtyBy = <String, int>{};
+        final moneyBy = <String, int>{};
+        final govBy = <String, int>{};
+        final now = DateTime.now();
+        final days = List<int>.filled(7, 0);
+        for (final d in snap.data!.docs) {
+          final o = d.data();
+          if (o['status'] == 'Cancelled') continue;
+          orders++;
+          final total = (o['total'] as num?)?.toInt() ?? 0;
+          sales += total;
+          customers.add('${o['uid']}');
+          final gov = '${o['governorate'] ?? ''}'.trim();
+          final g = gov.isEmpty ? 'Unknown' : gov;
+          govBy[g] = (govBy[g] ?? 0) + 1;
+          for (final it in (o['items'] as List? ?? [])) {
+            if (it is! Map) continue;
+            final name = '${it['name']}';
+            final q = (it['qty'] as num?)?.toInt() ?? 0;
+            final pr = (it['price'] as num?)?.toInt() ?? 0;
+            qtyBy[name] = (qtyBy[name] ?? 0) + q;
+            moneyBy[name] = (moneyBy[name] ?? 0) + q * pr;
+          }
+          final ts = o['createdAt'];
+          if (ts is Timestamp) {
+            final diff = DateTime(now.year, now.month, now.day)
+                .difference(DateTime(ts.toDate().year, ts.toDate().month,
+                    ts.toDate().day))
+                .inDays;
+            if (diff >= 0 && diff < 7) days[diff] += total;
+          }
+        }
+        final top = qtyBy.keys.toList()
+          ..sort((a, b) => qtyBy[b]!.compareTo(qtyBy[a]!));
+        final govs = govBy.keys.toList()
+          ..sort((a, b) => govBy[b]!.compareTo(govBy[a]!));
+        final avg = orders == 0 ? 0 : (sales / orders).round();
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          children: [
+            Row(
+              children: [
+                _stat('Orders (not cancelled)', '$orders'),
+                const SizedBox(width: 8),
+                _stat('Customers', '${customers.length}'),
+                const SizedBox(width: 8),
+                _stat('Average order (EGP)', '$avg'),
+              ],
+            ),
+            _title('Best sellers'),
+            if (top.isEmpty) const Text('No sales yet.'),
+            for (final name in top.take(10))
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Row(
+                  children: [
+                    Expanded(
+                        child: Text(name,
+                            maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    Text('${qtyBy[name]} pcs  -  ${moneyBy[name]} EGP',
+                        style: const TextStyle(color: Colors.black54)),
+                  ],
+                ),
+              ),
+            _title('Sales, last 7 days (EGP)'),
+            for (var i = 0; i < 7; i++)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Row(
+                  children: [
+                    Expanded(
+                        child: Text(i == 0
+                            ? 'Today'
+                            : shortDate(DateTime(now.year, now.month, now.day)
+                                .subtract(Duration(days: i))))),
+                    Text('${days[i]}'),
+                  ],
+                ),
+              ),
+            _title('Orders by governorate'),
+            for (final g in govs.take(8))
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Row(
+                  children: [
+                    Expanded(child: Text(g)),
+                    Text('${govBy[g]}'),
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

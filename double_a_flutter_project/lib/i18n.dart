@@ -56,6 +56,17 @@ final Map<String, String> dynamicAr = {};
 const _arNew = <String, String>{
   'Ask about this order': 'اسأل عن هذا الطلب',
   'Reviews': 'التقييمات',
+  'Recently viewed:': 'شاهدتها مؤخراً:',
+  'Happy birthday!': 'كل عام وأنت بخير! 🎉',
+  'Skip': 'تخطي',
+  'Next': 'التالي',
+  'Get started': 'ابدأ الآن',
+  'Gear up for your goals': 'جهّز نفسك لأهدافك',
+  'Supplements, gym wear and equipment in one place.': 'مكملات وملابس ومعدات الجيم في مكان واحد.',
+  'Delivery across Egypt': 'توصيل في كل أنحاء مصر',
+  'Cash on delivery, and free shipping on orders above EGP 2,500.': 'الدفع عند الاستلام، وشحن مجاني للطلبات فوق 2,500 ج.م.',
+  'Track every order': 'تابع كل طلب',
+  'Follow your order from confirmation to your door.': 'تابع طلبك من التأكيد حتى باب بيتك.',
   'Received': 'تم الاستلام',
   'Confirmed': 'تم التأكيد',
   'Shipped': 'تم الشحن',
@@ -112,6 +123,7 @@ const _arNew = <String, String>{
 };
 
 final _templates = <_Tpl>[
+  _Tpl(RegExp(r'^Use code BIRTHDAY for (\d+)% off today\.$'), 'استخدم الكود BIRTHDAY لخصم {0}% اليوم.'),
   _Tpl(RegExp(r'^Tracking number: (.+)$'), 'رقم التتبع: {0}'),
   _Tpl(RegExp(r'^Only (\d+) left$'), 'متبقي {0} فقط'),
   _Tpl(RegExp(r'^(.+) is sold out\.$'), '{0} نفد من المخزون.'),

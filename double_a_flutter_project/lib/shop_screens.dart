@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'admin.dart';
 import 'catalog.dart';
 import 'core.dart';
+import 'extras.dart';
 import 'info_screens.dart';
 import 'orders.dart';
 import 'reviews.dart';
@@ -206,6 +207,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             : const SizedBox.shrink(),
                       ),
                       const ActiveOrderCard(),
+                      const BirthdayCard(),
                       const SizedBox(height: 14),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -305,6 +307,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         )),
                       ),
                       _productRow(newArrivals, 'new'),
+                      const RecentlyViewedRow(),
                       const SizedBox(height: 12),
                     ],
                   )),
@@ -748,6 +751,13 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   int qty = 1;
   bool expanded = false;
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => Recent.add(widget.product.id));
+  }
+
   Widget _pill(String text, {Color? bg, Color? fg}) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
@@ -820,9 +830,12 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                     height: MediaQuery.of(context).size.height * 0.36,
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(40, 6, 40, 24),
-                      child: Hero(
-                        tag: widget.heroTag ?? 'product-${p.id}',
-                        child: ProductImage(p.image, fit: BoxFit.contain),
+                      child: GestureDetector(
+                        onTap: () => showProductZoom(context, p.image),
+                        child: Hero(
+                          tag: widget.heroTag ?? 'product-${p.id}',
+                          child: ProductImage(p.image, fit: BoxFit.contain),
+                        ),
                       ),
                     ),
                   ),

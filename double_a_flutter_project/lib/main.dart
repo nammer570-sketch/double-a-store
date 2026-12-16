@@ -5,6 +5,7 @@ import 'package:flutter/material.dart' hide Text;
 import 'auth_screens.dart';
 import 'catalog.dart';
 import 'core.dart';
+import 'extras.dart';
 import 'shop_screens.dart';
 import 'sync.dart';
 import 'update.dart';
@@ -94,7 +95,9 @@ class DoubleAApp extends StatelessWidget {
               ),
             );
           },
-          home: const AuthGate(),
+          home: Prefs.get('pref:onboarded') == '1'
+              ? const AuthGate()
+              : const OnboardingScreen(next: AuthGate()),
         ),
       ),
     );
