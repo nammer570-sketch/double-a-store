@@ -56,6 +56,7 @@ final Map<String, String> dynamicAr = {};
 const _arNew = <String, String>{
   'Ask about this order': 'اسأل عن هذا الطلب',
   'Reviews': 'التقييمات',
+  'Choose your governorate at checkout to see the delivery time.': 'اختر محافظتك عند الدفع لتعرف موعد التوصيل.',
   'Recently viewed:': 'شاهدتها مؤخراً:',
   'Happy birthday!': 'كل عام وأنت بخير! 🎉',
   'Skip': 'تخطي',
@@ -123,6 +124,8 @@ const _arNew = <String, String>{
 };
 
 final _templates = <_Tpl>[
+  _Tpl(RegExp(r'^Delivery to (.+): (.+) business days$'), 'التوصيل إلى {0}: {1} أيام عمل'),
+  _Tpl(RegExp(r'^You save (\d+) EGP$'), 'توفّر {0} ج.م'),
   _Tpl(RegExp(r'^Use code BIRTHDAY for (\d+)% off today\.$'), 'استخدم الكود BIRTHDAY لخصم {0}% اليوم.'),
   _Tpl(RegExp(r'^Tracking number: (.+)$'), 'رقم التتبع: {0}'),
   _Tpl(RegExp(r'^Only (\d+) left$'), 'متبقي {0} فقط'),

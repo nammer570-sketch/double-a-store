@@ -315,3 +315,43 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 }
+
+
+/// "You may also like" row at the bottom of the cart: best sellers and new
+/// products that are not in the cart yet.
+class CartSuggestions extends StatelessWidget {
+  const CartSuggestions({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final items = <Product>[];
+    for (final p in [...bestSellers, ...newArrivals]) {
+      if (!p.available || app.cart.containsKey(p.id)) continue;
+      if (items.any((x) => x.id == p.id)) continue;
+      items.add(p);
+      if (items.length >= 6) break;
+    }
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 12),
+        const Text('You may also like',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        SizedBox(
+          height: 330,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            itemCount: items.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 12),
+            itemBuilder: (_, i) => SizedBox(
+              width: 170,
+              child: ProductCard(product: items[i], heroScope: 'cart'),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

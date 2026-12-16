@@ -786,6 +786,14 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                 fontSize: 12, fontWeight: FontWeight.w700, color: fg ?? softTextC)),
       );
 
+  String _deliveryLine() {
+    final gov = savedGovernorate;
+    final fee = governorateFees[gov];
+    if (fee == null) return 'Choose your governorate at checkout to see the delivery time.';
+    final days = fee <= 60 ? '1 - 2' : (fee <= 80 ? '2 - 3' : '3 - 5');
+    return 'Delivery to $gov: $days business days';
+  }
+
   Widget _infoRow(IconData icon, String text, [VoidCallback? onTap]) => InkWell(
         onTap: onTap,
         child: Padding(
@@ -923,6 +931,13 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       ),
                     ],
                   ),
+                  if (p.oldPrice != null) ...[
+                    const SizedBox(height: 6),
+                    Text('You save ${p.oldPrice! - p.price} EGP',
+                        style: const TextStyle(
+                            color: Color(0xFF2E7D32),
+                            fontWeight: FontWeight.bold)),
+                  ],
                   const SizedBox(height: 16),
                   const Text('Description',
                       style:
@@ -952,6 +967,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                     ),
                     child: Column(
                       children: [
+                        _infoRow(Icons.schedule, _deliveryLine()),
                         _infoRow(Icons.local_shipping_outlined,
                             'Free shipping on orders above $freeShippingFrom EGP'),
                         _infoRow(Icons.payments_outlined, 'Cash on delivery available'),
@@ -1097,9 +1113,10 @@ class _CartScreenState extends State<CartScreen> {
               Expanded(
                 child: ListView.separated(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                  itemCount: ids.length,
+                  itemCount: ids.length + 1,
                   separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (_, i) {
+                    if (i == ids.length) return const CartSuggestions();
                     final p = productById(ids[i]);
                     final n = app.cart[p.id] ?? 0;
                     return Dismissible(
