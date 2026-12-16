@@ -11,6 +11,7 @@ import 'core.dart';
 import 'product3d.dart';
 import 'fx.dart';
 import 'extras.dart';
+import 'extras2.dart';
 import 'info_screens.dart';
 import 'orders.dart';
 import 'reviews.dart';
@@ -210,6 +211,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       const ActiveOrderCard(),
                       const BirthdayCard(),
+                      const DealOfTheDay(),
                       const SizedBox(height: 14),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -870,6 +872,35 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       ),
                     ),
                   ),
+                      Positioned(
+                        left: 18,
+                        bottom: 10,
+                        child: Pressable(
+                          onTap: () => compareTap(context, p),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 9),
+                            decoration: BoxDecoration(
+                              color: surfaceC,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: borderC),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.compare_arrows,
+                                    color: textC, size: 18),
+                                const SizedBox(width: 6),
+                                Text('Compare',
+                                    style: TextStyle(
+                                        color: textC,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700)),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
                       Positioned(
                         right: 18,
                         bottom: 10,

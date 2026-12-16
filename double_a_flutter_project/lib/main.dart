@@ -6,6 +6,7 @@ import 'auth_screens.dart';
 import 'catalog.dart';
 import 'core.dart';
 import 'extras.dart';
+import 'extras2.dart';
 import 'shop_screens.dart';
 import 'sync.dart';
 import 'update.dart';
@@ -72,7 +73,7 @@ class DoubleAApp extends StatelessWidget {
       ),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
-          TargetPlatform.android: ZoomPageTransitionsBuilder(),
+          TargetPlatform.android: SmoothTransitions(),
         },
       ),
     );
