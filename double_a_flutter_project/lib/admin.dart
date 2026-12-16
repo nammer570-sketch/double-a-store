@@ -209,9 +209,56 @@ Widget _contactRow(BuildContext context, String phone) {
 
 String _when(dynamic ts) => ts is Timestamp ? shortDate(ts.toDate()) : 'Just now';
 
+String _customerMessage(Map<String, dynamic> o, String kind) {
+  final name = '${o['name'] ?? ''}'.trim();
+  final hello = name.isEmpty ? 'مرحباً' : 'مرحباً $name';
+  final n = '${o['number']}';
+  switch (kind) {
+    case 'confirmed':
+      return '$hello، تم تأكيد طلبك رقم $n من Double A بإجمالي ${o['total']} ج.م وجاري تجهيزه. شكراً لثقتك 🙏';
+    case 'shipped':
+      final t = '${o['tracking'] ?? ''}'.trim();
+      return '$hello، تم شحن طلبك رقم $n وهو في الطريق إليك.${t.isEmpty ? '' : ' رقم التتبع: $t.'} سيتواصل معك المندوب قريباً.';
+    default:
+      return '$hello، تم تسليم طلبك رقم $n. نتمنى أن ينال إعجابك، ولا تنسَ تقييم المنتجات من داخل التطبيق ⭐';
+  }
+}
+
 class _AdminOrderCard extends StatelessWidget {
   final QueryDocumentSnapshot<Map<String, dynamic>> doc;
   const _AdminOrderCard(this.doc);
+
+  Future<void> _editTracking(BuildContext context) async {
+    final c = TextEditingController(text: '${doc.data()['tracking'] ?? ''}');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Tracking number'),
+        content: TextField(
+          controller: c,
+          decoration: const InputDecoration(
+              hintText: 'From the shipping company (leave empty to remove)'),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel')),
+          FilledButton(
+            style: FilledButton.styleFrom(
+                backgroundColor: gold, foregroundColor: ink),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await doc.reference.update({'tracking': c.text.trim()});
+    } catch (_) {
+      if (context.mounted) showMsg(context, 'Could not save.');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -257,6 +304,38 @@ class _AdminOrderCard extends StatelessWidget {
             Text('Note: ${o['notes']}',
                 style: const TextStyle(fontStyle: FontStyle.italic)),
           _contactRow(context, '${o['phone'] ?? ''}'),
+          Row(
+            children: [
+              PopupMenuButton<String>(
+                tooltip: 'Message the customer on WhatsApp',
+                onSelected: (k) => openLink(
+                    context,
+                    'https://wa.me/${_waNumber('${o['phone'] ?? ''}')}?text=${Uri.encodeComponent(_customerMessage(o, k))}'),
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'confirmed', child: Text('Order confirmed')),
+                  PopupMenuItem(value: 'shipped', child: Text('Order shipped')),
+                  PopupMenuItem(value: 'delivered', child: Text('Order delivered')),
+                ],
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                  child: Row(
+                    children: [
+                      Icon(Icons.send, size: 18),
+                      SizedBox(width: 6),
+                      Text('Message customer'),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              TextButton.icon(
+                onPressed: () => _editTracking(context),
+                icon: const Icon(Icons.local_shipping_outlined, size: 18),
+                label: Text(
+                    '${o['tracking'] ?? ''}'.isEmpty ? 'Tracking no.' : 'Tracking: ${o['tracking']}'),
+              ),
+            ],
+          ),
           const Divider(),
           for (final it in items) Text('${it['name']}  x${it['qty']}  (${it['price']} EGP)'),
           const Divider(),
@@ -359,6 +438,7 @@ class _ProductsTab extends StatefulWidget {
 
 class _ProductsTabState extends State<_ProductsTab> {
   String query = '';
+  String stockFilter = 'All';
   bool busy = false;
 
   Future<void> _seed() async {
@@ -404,13 +484,20 @@ class _ProductsTabState extends State<_ProductsTab> {
           for (final d in snap.data!.docs) Product.fromMap(d.id, d.data()),
         ]..sort((a, b) => a.sort.compareTo(b.sort));
         final q = query.trim().toLowerCase();
-        final shown = q.isEmpty
+        bool isLow(Product p) => p.stock != null && p.stock! > 0 && p.stock! <= 5;
+        final lowCount = items.where(isLow).length;
+        final soldCount = items.where((p) => !p.available).length;
+        var shown = q.isEmpty
             ? items
             : items
                 .where((p) =>
                     p.name.toLowerCase().contains(q) ||
                     p.category.toLowerCase().contains(q))
                 .toList();
+        if (stockFilter == 'Low stock') shown = shown.where(isLow).toList();
+        if (stockFilter == 'Sold out') {
+          shown = shown.where((p) => !p.available).toList();
+        }
         final nextSort =
             items.isEmpty ? 0 : items.map((p) => p.sort).reduce((a, b) => a > b ? a : b) + 1;
         return Column(
@@ -438,6 +525,28 @@ class _ProductsTabState extends State<_ProductsTab> {
                     icon: const Icon(Icons.add),
                     label: const Text('Add'),
                   ),
+                ],
+              ),
+            ),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+              child: Row(
+                children: [
+                  for (final f in [
+                    ['All', 'All'],
+                    ['Low stock', 'Low stock ($lowCount)'],
+                    ['Sold out', 'Sold out ($soldCount)'],
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text(f[1]),
+                        selected: stockFilter == f[0],
+                        selectedColor: gold,
+                        onSelected: (_) => setState(() => stockFilter = f[0]),
+                      ),
+                    ),
                 ],
               ),
             ),

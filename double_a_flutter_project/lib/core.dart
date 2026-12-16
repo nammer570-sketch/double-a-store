@@ -1479,6 +1479,7 @@ class AppDrawer extends StatelessWidget {
       _DrawerItem(Icons.local_shipping_outlined, 'Shipping Policy', () => const ShippingPolicyScreen()),
       _DrawerItem(Icons.privacy_tip_outlined, 'Privacy Policy', () => const PrivacyPolicyScreen()),
       _DrawerItem(Icons.description_outlined, 'Terms of Use', () => const TermsScreen()),
+      _DrawerItem(Icons.help_outline, 'Help & FAQ', () => const HelpScreen()),
       _DrawerItem(Icons.support_agent, 'Contact Us', () => const ContactScreen()),
       _DrawerItem(Icons.notifications_none, 'Notifications', () => const NotificationsScreen()),
       if (isAdmin)

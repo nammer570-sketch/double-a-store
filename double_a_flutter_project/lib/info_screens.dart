@@ -221,6 +221,77 @@ Future<void> _deleteAccount(BuildContext context) async {
 }
 
 // ---------------------------------------------------------------------------
+// Help and FAQ
+// ---------------------------------------------------------------------------
+
+class HelpScreen extends StatelessWidget {
+  const HelpScreen({super.key});
+
+  static const faq = [
+    ['How do I place an order?',
+        'Add products to your cart, press Checkout, enter your address and confirm. Payment is cash on delivery.'],
+    ['How much is shipping?',
+        'From EGP 60 to EGP 100 depending on your governorate. Orders above EGP 2,500 ship free.'],
+    ['How long does delivery take?',
+        '1 to 2 business days in Cairo and Giza, 2 to 3 in Alexandria and the Delta, and 3 to 5 in Upper Egypt and the Red Sea.'],
+    ['Can I cancel my order?',
+        'Yes, from My Orders while it is still New. After that, please contact us on WhatsApp.'],
+    ['Can I return a product?',
+        'Unopened products can be returned. The details are in the Return Policy.'],
+    ['How do I use a promo code?',
+        'Type the code in the Promo Code box in your cart or at checkout, then press Apply.'],
+    ['How do I delete my account?',
+        'Open Profile and press Delete my account.'],
+    ['How can I contact the store?',
+        'Open Contact Us, or message us on WhatsApp or by email.'],
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return PageShell(
+      title: 'Help & FAQ',
+      centerTitle: true,
+      bell: false,
+      showNav: false,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+        children: [
+          _policyBox(title: 'About Double A', children: const [
+            Text('Double A Store sells gym gear and supplements and delivers across Egypt.'),
+          ]),
+          for (final q in faq)
+            Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: borderC),
+              ),
+              child: Theme(
+                data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                child: ExpansionTile(
+                  title: Text(q[0],
+                      style: const TextStyle(fontWeight: FontWeight.bold)),
+                  childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                  expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                  children: [Text(q[1])],
+                ),
+              ),
+            ),
+          const SizedBox(height: 6),
+          GoldButton(
+            label: 'Contact Us',
+            height: 52,
+            fontSize: 19,
+            onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ContactScreen())),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Privacy policy and terms
 // ---------------------------------------------------------------------------
 

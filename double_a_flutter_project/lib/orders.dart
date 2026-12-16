@@ -103,6 +103,76 @@ Future<String?> saveOrder({
   }
 }
 
+/// Small card on the home screen showing the customer's current order.
+class ActiveOrderCard extends StatelessWidget {
+  const ActiveOrderCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return const SizedBox.shrink();
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('orders')
+          .where('uid', isEqualTo: uid)
+          .snapshots(),
+      builder: (context, snap) {
+        if (snap.hasError || !snap.hasData) return const SizedBox.shrink();
+        Map<String, dynamic>? latest;
+        Timestamp? latestTs;
+        for (final d in snap.data!.docs) {
+          final o = d.data();
+          final st = '${o['status'] ?? 'New'}';
+          if (st != 'New' && st != 'Confirmed' && st != 'Shipped') continue;
+          final ts = o['createdAt'];
+          if (latest == null ||
+              (ts is Timestamp &&
+                  (latestTs == null || ts.compareTo(latestTs) > 0))) {
+            latest = o;
+            latestTs = ts is Timestamp ? ts : latestTs;
+          }
+        }
+        if (latest == null) return const SizedBox.shrink();
+        final st = '${latest['status'] ?? 'New'}';
+        final label = st == 'New' ? 'Received' : st;
+        return GestureDetector(
+          onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const MyOrdersScreen())),
+          child: Container(
+            margin: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: surfaceC,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: gold, width: 1.5),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.local_shipping_outlined, color: gold),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Your active order',
+                          style: TextStyle(fontWeight: FontWeight.bold)),
+                      Text('#${latest['number']}  -  ${tr(label)}',
+                          style: TextStyle(color: mutedC, fontSize: 13)),
+                    ],
+                  ),
+                ),
+                const Text('Track',
+                    style: TextStyle(
+                        color: Color(0xFFE08A00), fontWeight: FontWeight.bold)),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
 class MyOrdersScreen extends StatelessWidget {
   const MyOrdersScreen({super.key});
 
@@ -337,6 +407,9 @@ class _OrderCard extends StatelessWidget {
           const Divider(),
           Text('Deliver to: ${o['address'] ?? ''}',
               style: TextStyle(color: mutedC, fontSize: 13)),
+          if ('${o['tracking'] ?? ''}'.isNotEmpty)
+            Text('Tracking number: ${o['tracking']}',
+                style: const TextStyle(fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),
           Row(
             children: [

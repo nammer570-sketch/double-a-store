@@ -205,6 +205,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               )
                             : const SizedBox.shrink(),
                       ),
+                      const ActiveOrderCard(),
                       const SizedBox(height: 14),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -402,13 +403,38 @@ class ProductGridScreen extends StatefulWidget {
 
 class _ProductGridScreenState extends State<ProductGridScreen> {
   SortOption sort = SortOption.featured;
+  bool onSale = false;
+  bool inStockOnly = false;
+  int band = 0; // 0 any, 1 under 500, 2 500-2000, 3 over 2000
+
+  bool _passes(Product p) {
+    if (onSale && p.oldPrice == null) return false;
+    if (inStockOnly && !p.available) return false;
+    if (band == 1 && p.price >= 500) return false;
+    if (band == 2 && (p.price < 500 || p.price > 2000)) return false;
+    if (band == 3 && p.price <= 2000) return false;
+    return true;
+  }
+
+  Widget _chip(String label, bool selected, VoidCallback onTap) => Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: FilterChip(
+          label: Text(label),
+          selected: selected,
+          showCheckmark: false,
+          selectedColor: gold,
+          labelStyle: TextStyle(color: selected ? ink : textC),
+          onSelected: (_) => onTap(),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
-    final items = sortProducts(widget.items, sort);
+    final items =
+        sortProducts(widget.items, sort).where(_passes).toList();
     return PageShell(
       title: widget.title,
-      child: items.isEmpty
+      child: widget.items.isEmpty
           ? const EmptyState('Products coming soon.')
           : Column(
               children: [
@@ -416,19 +442,40 @@ class _ProductGridScreenState extends State<ProductGridScreen> {
                   value: sort,
                   onChanged: (o) => setState(() => sort = o),
                 ),
-                Expanded(
-                  child: GridView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                    itemCount: items.length,
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      childAspectRatio: 0.58,
-                      crossAxisSpacing: 12,
-                      mainAxisSpacing: 12,
-                    ),
-                    itemBuilder: (_, i) => ProductCard(product: items[i]),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    children: [
+                      _chip('On sale', onSale,
+                          () => setState(() => onSale = !onSale)),
+                      _chip('In stock', inStockOnly,
+                          () => setState(() => inStockOnly = !inStockOnly)),
+                      _chip('Under 500', band == 1,
+                          () => setState(() => band = band == 1 ? 0 : 1)),
+                      _chip('500 - 2000', band == 2,
+                          () => setState(() => band = band == 2 ? 0 : 2)),
+                      _chip('Over 2000', band == 3,
+                          () => setState(() => band = band == 3 ? 0 : 3)),
+                    ],
                   ),
+                ),
+                Expanded(
+                  child: items.isEmpty
+                      ? const EmptyState('No products match your filters.')
+                      : GridView.builder(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                          itemCount: items.length,
+                          gridDelegate:
+                              const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            childAspectRatio: 0.58,
+                            crossAxisSpacing: 12,
+                            mainAxisSpacing: 12,
+                          ),
+                          itemBuilder: (_, i) =>
+                              ProductCard(product: items[i]),
+                        ),
                 ),
               ],
             ),
