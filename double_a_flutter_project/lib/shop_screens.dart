@@ -322,6 +322,15 @@ class _HomeScreenState extends State<HomeScreen> {
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
         child: Row(
           children: [
+            Container(
+              width: 4,
+              height: 24,
+              margin: const EdgeInsetsDirectional.only(end: 10),
+              decoration: BoxDecoration(
+                color: gold,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
             Text(
               title,
               style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
@@ -476,8 +485,18 @@ class _ProductGridScreenState extends State<ProductGridScreen> {
                             crossAxisSpacing: 12,
                             mainAxisSpacing: 12,
                           ),
-                          itemBuilder: (_, i) =>
-                              ProductCard(product: items[i]),
+                          itemBuilder: (_, i) => TweenAnimationBuilder<double>(
+                            tween: Tween(begin: 0, end: 1),
+                            duration:
+                                Duration(milliseconds: 280 + (i % 6) * 60),
+                            curve: Curves.easeOut,
+                            builder: (_, v, child) => Opacity(
+                              opacity: v,
+                              child: Transform.translate(
+                                  offset: Offset(0, 16 * (1 - v)), child: child),
+                            ),
+                            child: ProductCard(product: items[i]),
+                          ),
                         ),
                 ),
               ],
@@ -1834,7 +1853,7 @@ class OrderConfirmedScreen extends StatelessWidget {
                         spreadRadius: 12),
                   ],
                 ),
-                child: const Icon(Icons.check, color: Colors.white, size: 70),
+                child: const Icon(Icons.check, color: ink, size: 70),
               ),
               const SizedBox(height: 30),
               const Text('Order Placed Successfully',

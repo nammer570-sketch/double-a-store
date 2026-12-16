@@ -757,12 +757,29 @@ class ProductImage extends StatelessWidget {
               child: Icon(Icons.image_not_supported_outlined,
                   color: Colors.black26)),
         );
+    Widget fade(BuildContext c, Widget child, int? frame, bool sync) {
+      if (sync) return child;
+      return AnimatedOpacity(
+        opacity: frame == null ? 0 : 1,
+        duration: const Duration(milliseconds: 250),
+        child: child,
+      );
+    }
+
     if (src.startsWith('http')) {
       return Image.network(src,
-          fit: fit, width: width, height: height, errorBuilder: broken);
+          fit: fit,
+          width: width,
+          height: height,
+          frameBuilder: fade,
+          errorBuilder: broken);
     }
     return Image.asset(src,
-        fit: fit, width: width, height: height, errorBuilder: broken);
+        fit: fit,
+        width: width,
+        height: height,
+        frameBuilder: fade,
+        errorBuilder: broken);
   }
 }
 
@@ -1061,9 +1078,9 @@ class GoldButton extends StatelessWidget {
       child: FilledButton(
         style: FilledButton.styleFrom(
           backgroundColor: gold,
-          foregroundColor: Colors.white,
+          foregroundColor: ink,
           disabledBackgroundColor: const Color(0x66F7BC00),
-          disabledForegroundColor: Colors.white70,
+          disabledForegroundColor: Colors.black45,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(height / 2),
           ),
@@ -1075,7 +1092,7 @@ class GoldButton extends StatelessWidget {
                 height: 22,
                 child: CircularProgressIndicator(
                   strokeWidth: 2.5,
-                  color: Colors.white,
+                  color: ink,
                 ),
               )
             : Text(
@@ -1627,6 +1644,35 @@ class HeartButton extends StatelessWidget {
   }
 }
 
+/// Tap target that gently shrinks while pressed.
+class Pressable extends StatefulWidget {
+  final Widget child;
+  final VoidCallback onTap;
+  const Pressable({super.key, required this.child, required this.onTap});
+
+  @override
+  State<Pressable> createState() => _PressableState();
+}
+
+class _PressableState extends State<Pressable> {
+  bool down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTapDown: (_) => setState(() => down = true),
+      onTapUp: (_) => setState(() => down = false),
+      onTapCancel: () => setState(() => down = false),
+      onTap: widget.onTap,
+      child: AnimatedScale(
+        scale: down ? 0.97 : 1,
+        duration: const Duration(milliseconds: 110),
+        child: widget.child,
+      ),
+    );
+  }
+}
+
 class ProductCard extends StatelessWidget {
   final Product product;
 
@@ -1643,7 +1689,7 @@ class ProductCard extends StatelessWidget {
     final discount =
         old == null ? 0 : ((1 - product.price / old) * 100).round();
 
-    return GestureDetector(
+    return Pressable(
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) =>
@@ -1747,27 +1793,86 @@ class ProductCard extends StatelessWidget {
             const SizedBox(height: 2),
             PriceText(product, size: 17),
             const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              height: 38,
-              child: FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: btnC,
-                  foregroundColor: Colors.white,
-                  shape: const StadiumBorder(),
-                ),
-                onPressed: !product.available
-                    ? null
-                    : () {
-                        HapticFeedback.lightImpact();
-                        app.add(product.id);
-                        showMsg(context, 'Added to cart');
-                      },
-                child: Text(
-                  product.available ? 'Add to cart' : 'Sold out',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                ),
-              ),
+            ListenableBuilder(
+              listenable: app,
+              builder: (context, _) {
+                final n = app.cart[product.id] ?? 0;
+                if (n == 0 || !product.available) {
+                  return SizedBox(
+                    width: double.infinity,
+                    height: 38,
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: btnC,
+                        foregroundColor: Colors.white,
+                        shape: const StadiumBorder(),
+                      ),
+                      onPressed: !product.available
+                          ? null
+                          : () {
+                              HapticFeedback.lightImpact();
+                              app.add(product.id);
+                            },
+                      child: Text(
+                        product.available ? 'Add to cart' : 'Sold out',
+                        style: const TextStyle(
+                            fontSize: 15, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  );
+                }
+                return Container(
+                  width: double.infinity,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: btnC,
+                    borderRadius: BorderRadius.circular(19),
+                  ),
+                  child: Row(
+                    children: [
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          app.removeOne(product.id);
+                        },
+                        child: const SizedBox(
+                          width: 48,
+                          height: 38,
+                          child: Icon(Icons.remove,
+                              color: Colors.white, size: 20),
+                        ),
+                      ),
+                      Expanded(
+                        child: Center(
+                          child: Text('$n',
+                              style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16)),
+                        ),
+                      ),
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () {
+                          final cap = product.stock;
+                          if (cap != null && n >= cap) {
+                            showMsg(context, 'Only $cap left');
+                            return;
+                          }
+                          HapticFeedback.selectionClick();
+                          app.add(product.id);
+                        },
+                        child: const SizedBox(
+                          width: 48,
+                          height: 38,
+                          child: Icon(Icons.add, color: Colors.white, size: 20),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
           ],
         ),

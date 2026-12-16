@@ -581,7 +581,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                 color: gold,
                                 borderRadius: BorderRadius.circular(10),
                               ),
-                              child: Icon(n.icon, color: Colors.white),
+                              child: Icon(n.icon, color: ink),
                             ),
                             const SizedBox(width: 12),
                             Expanded(

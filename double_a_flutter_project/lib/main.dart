@@ -49,7 +49,7 @@ class DoubleAApp extends StatelessWidget {
         primary: gold,
         brightness: dark ? Brightness.dark : Brightness.light,
       ),
-      fontFamily: 'Roboto',
+      fontFamily: settings.ar ? 'Tajawal' : 'Poppins',
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: dark ? const Color(0xFF1E1E20) : Colors.white,
       ),
