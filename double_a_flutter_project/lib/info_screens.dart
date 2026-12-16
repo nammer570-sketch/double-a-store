@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart' hide Text;
@@ -330,6 +332,28 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   String filter = 'All';
   bool allRead = false;
 
+  /// Notifications the customer deleted (saved on this phone).
+  late final Set<String> dismissed = () {
+    try {
+      final raw = Prefs.get(pk('dismissedNotices'));
+      if (raw.isEmpty) return <String>{};
+      return {for (final e in (jsonDecode(raw) as List)) '$e'};
+    } catch (_) {
+      return <String>{};
+    }
+  }();
+
+  static String _key(_Notice n) => '${n.category}|${n.title}';
+
+  void _dismiss(List<_Notice> list) {
+    setState(() {
+      for (final n in list) {
+        dismissed.add(_key(n));
+      }
+    });
+    Prefs.set(pk('dismissedNotices'), jsonEncode(dismissed.toList()));
+  }
+
   static _Notice _orderNotice(Map<String, dynamic> o) {
     final status = '${o['status'] ?? 'New'}';
     final ts = o['createdAt'];
@@ -378,7 +402,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Widget _page(BuildContext context, List<_Notice> orderNotices) {
-    final all = [...orderNotices, ...notices];
+    final all = [...orderNotices, ...notices]
+        .where((n) => !dismissed.contains(_key(n)))
+        .toList();
     final shown =
         all.where((n) => filter == 'All' || n.category == filter).toList();
     return PageShell(
@@ -391,11 +417,23 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         children: [
           Align(
             alignment: Alignment.centerRight,
-            child: TextButton(
-              onPressed: () => setState(() => allRead = true),
-              child: const Text('Mark all read',
-                  style:
-                      TextStyle(color: Color(0xFFE08A00), fontWeight: FontWeight.bold)),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextButton(
+                  onPressed: shown.isEmpty ? null : () => _dismiss(shown),
+                  child: const Text('Clear all',
+                      style: TextStyle(
+                          color: Colors.red, fontWeight: FontWeight.bold)),
+                ),
+                TextButton(
+                  onPressed: () => setState(() => allRead = true),
+                  child: const Text('Mark all read',
+                      style: TextStyle(
+                          color: Color(0xFFE08A00),
+                          fontWeight: FontWeight.bold)),
+                ),
+              ],
             ),
           ),
           SingleChildScrollView(
@@ -430,7 +468,30 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     separatorBuilder: (_, __) => const SizedBox(height: 10),
                     itemBuilder: (_, i) {
                       final n = shown[i];
-                      return Container(
+                      return Dismissible(
+                        key: ValueKey(_key(n)),
+                        onDismissed: (_) => _dismiss([n]),
+                        background: Container(
+                          alignment: Alignment.centerLeft,
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          decoration: BoxDecoration(
+                            color: Colors.red,
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          child: const Icon(Icons.delete_outline,
+                              color: Colors.white),
+                        ),
+                        secondaryBackground: Container(
+                          alignment: Alignment.centerRight,
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          decoration: BoxDecoration(
+                            color: Colors.red,
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          child: const Icon(Icons.delete_outline,
+                              color: Colors.white),
+                        ),
+                        child: Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(18),
@@ -467,6 +528,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                       Text(n.time,
                                           style:
                                               const TextStyle(fontSize: 12)),
+                                      const SizedBox(width: 6),
+                                      InkWell(
+                                        onTap: () => _dismiss([n]),
+                                        child: Icon(Icons.close,
+                                            size: 18, color: mutedC),
+                                      ),
                                     ],
                                   ),
                                   const SizedBox(height: 2),
@@ -476,6 +543,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               ),
                             ),
                           ],
+                        ),
                         ),
                       );
                     },
