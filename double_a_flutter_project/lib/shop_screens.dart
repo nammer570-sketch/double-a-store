@@ -1090,6 +1090,76 @@ class _CartScreenState extends State<CartScreen> {
     super.dispose();
   }
 
+  Widget _summaryBlock() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 6, 4, 8),
+      child: Column(
+        children: [
+                    if (app.subtotal < freeShippingFrom) ...[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: LinearProgressIndicator(
+                          value: app.subtotal / freeShippingFrom,
+                          minHeight: 7,
+                          color: gold,
+                          backgroundColor: fillC,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Add ${freeShippingFrom - app.subtotal} EGP more for FREE shipping',
+                        style: TextStyle(fontSize: 12, color: mutedC),
+                      ),
+                    ] else
+                      const Text(
+                        'You got FREE shipping!',
+                        style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF2E7D32)),
+                      ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: LightField(
+                            hint: 'Enter promo code',
+                            controller: promoC,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        SizedBox(
+                          height: 48,
+                          child: FilledButton(
+                            style: FilledButton.styleFrom(
+                                backgroundColor: gold,
+                                foregroundColor: ink,
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14))),
+                            onPressed: () async {
+                              final err = await app.applyPromo(promoC.text);
+                              if (!mounted) return;
+                              showMsg(context, err ?? 'Promo code applied');
+                            },
+                            child: const Text('Apply'),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    SummaryRow('Subtotal:', '${app.subtotal} EGP'),
+                    if (app.discount > 0)
+                      SummaryRow('Promo discount:', '-${app.discount} EGP'),
+                    SummaryRow(
+                        'Shipping:',
+                        app.standardShipping == 0
+                            ? 'FREE'
+                            : '${app.standardShipping} EGP${app.shippingKnown ? '' : ' (est.)'}'),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return PageShell(
@@ -1113,10 +1183,11 @@ class _CartScreenState extends State<CartScreen> {
               Expanded(
                 child: ListView.separated(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                  itemCount: ids.length + 1,
+                  itemCount: ids.length + 2,
                   separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (_, i) {
                     if (i == ids.length) return const CartSuggestions();
+                    if (i == ids.length + 1) return _summaryBlock();
                     final p = productById(ids[i]);
                     final n = app.cart[p.id] ?? 0;
                     return Dismissible(
@@ -1194,72 +1265,17 @@ class _CartScreenState extends State<CartScreen> {
                   },
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+              Container(
+                decoration: BoxDecoration(
+                  color: surfaceC,
+                  border: Border(top: BorderSide(color: borderC)),
+                ),
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
                 child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (app.subtotal < freeShippingFrom) ...[
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(6),
-                        child: LinearProgressIndicator(
-                          value: app.subtotal / freeShippingFrom,
-                          minHeight: 7,
-                          color: gold,
-                          backgroundColor: fillC,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Add ${freeShippingFrom - app.subtotal} EGP more for FREE shipping',
-                        style: TextStyle(fontSize: 12, color: mutedC),
-                      ),
-                    ] else
-                      const Text(
-                        'You got FREE shipping!',
-                        style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF2E7D32)),
-                      ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: LightField(
-                            hint: 'Enter promo code',
-                            controller: promoC,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        SizedBox(
-                          height: 48,
-                          child: FilledButton(
-                            style: FilledButton.styleFrom(
-                                backgroundColor: gold,
-                                shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14))),
-                            onPressed: () async {
-                              final err = await app.applyPromo(promoC.text);
-                              if (!mounted) return;
-                              showMsg(context, err ?? 'Promo code applied');
-                            },
-                            child: const Text('Apply'),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    SummaryRow('Subtotal:', '${app.subtotal} EGP'),
-                    if (app.discount > 0)
-                      SummaryRow('Promo discount:', '-${app.discount} EGP'),
-                    SummaryRow(
-                        'Shipping:',
-                        app.standardShipping == 0
-                            ? 'FREE'
-                            : '${app.standardShipping} EGP${app.shippingKnown ? '' : ' (est.)'}'),
-                    Divider(color: dividerC),
                     SummaryRow('Total:', '${app.total} EGP', bold: true),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     GoldButton(
                       label: 'Proceed to checkout',
                       height: 54,
@@ -1648,6 +1664,7 @@ class _CheckoutPaymentScreenState extends State<CheckoutPaymentScreen> {
                 child: FilledButton(
                   style: FilledButton.styleFrom(
                       backgroundColor: gold,
+                      foregroundColor: ink,
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14))),
                   onPressed: () async {

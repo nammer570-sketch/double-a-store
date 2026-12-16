@@ -50,6 +50,15 @@ class DoubleAApp extends StatelessWidget {
         brightness: dark ? Brightness.dark : Brightness.light,
       ),
       fontFamily: settings.ar ? 'Tajawal' : 'Poppins',
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.selected) ? ink : Colors.white),
+        trackColor: WidgetStateProperty.resolveWith((s) =>
+            s.contains(WidgetState.selected)
+                ? gold
+                : (dark ? const Color(0xFF48484A) : const Color(0xFFBDBDBD))),
+        trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
+      ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: dark ? const Color(0xFF1E1E20) : Colors.white,
       ),
