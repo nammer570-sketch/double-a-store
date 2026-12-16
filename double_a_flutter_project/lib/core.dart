@@ -1284,7 +1284,7 @@ class EmptyState extends StatelessWidget {
                 color: fillC,
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: 42, color: Colors.black38),
+              child: Icon(icon, size: 42, color: mutedC),
             ),
             const SizedBox(height: 18),
             Text(
@@ -1416,6 +1416,54 @@ class BottomBar extends StatelessWidget {
     );
   }
 
+  Widget _item(BuildContext context, int i, IconData icon, IconData activeIcon,
+      String label, {int badge = 0}) {
+    final on = index == i;
+    Widget ic = Icon(on ? activeIcon : icon,
+        size: 24, color: on ? ink : mutedC);
+    if (badge > 0) {
+      ic = Badge(label: Text('$badge'), child: ic);
+    }
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () {
+          HapticFeedback.selectionClick();
+          _go(context, i);
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOut,
+                width: on ? 58 : 40,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: on ? gold : Colors.transparent,
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                alignment: Alignment.center,
+                child: ic,
+              ),
+              const SizedBox(height: 3),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: on ? FontWeight.w700 : FontWeight.w500,
+                  color: on ? textC : mutedC,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -1424,41 +1472,27 @@ class BottomBar extends StatelessWidget {
         return Container(
           decoration: BoxDecoration(
             color: surfaceC,
-            boxShadow: [
-              BoxShadow(color: Colors.black12, blurRadius: 10, offset: Offset(0, -2)),
+            border: Border(top: BorderSide(color: borderC)),
+            boxShadow: const [
+              BoxShadow(
+                  color: Colors.black12, blurRadius: 12, offset: Offset(0, -3)),
             ],
           ),
           child: SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(26, 10, 26, 10),
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  SoftIconButton(
-                    icon: Icons.home_outlined,
-                    color: index == 0 ? gold : textC,
-                    onTap: () => _go(context, 0),
-                  ),
-                  Badge(
-                    isLabelVisible: app.cartCount > 0,
-                    label: Text('${app.cartCount}'),
-                    child: SoftIconButton(
-                      icon: Icons.shopping_cart_outlined,
-                      color: index == 1 ? gold : textC,
-                      onTap: () => _go(context, 1),
-                    ),
-                  ),
-                  SoftIconButton(
-                    icon: Icons.account_circle_outlined,
-                    color: index == 2 ? gold : textC,
-                    onTap: () => _go(context, 2),
-                  ),
-                  SoftIconButton(
-                    icon: Icons.favorite_border,
-                    color: index == 3 ? gold : textC,
-                    onTap: () => _go(context, 3),
-                  ),
+                  _item(context, 0, Icons.home_outlined, Icons.home_rounded,
+                      'Home'),
+                  _item(context, 1, Icons.shopping_cart_outlined,
+                      Icons.shopping_cart_rounded, 'Cart',
+                      badge: app.cartCount),
+                  _item(context, 2, Icons.account_circle_outlined,
+                      Icons.account_circle_rounded, 'Profile'),
+                  _item(context, 3, Icons.favorite_border,
+                      Icons.favorite_rounded, 'Favourites'),
                 ],
               ),
             ),

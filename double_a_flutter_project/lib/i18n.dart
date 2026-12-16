@@ -54,6 +54,7 @@ class _Tpl {
 final Map<String, String> dynamicAr = {};
 
 const _arNew = <String, String>{
+  'Cart': 'السلة',
   'Ask about this order': 'اسأل عن هذا الطلب',
   'Reviews': 'التقييمات',
   'Choose your governorate at checkout to see the delivery time.': 'اختر محافظتك عند الدفع لتعرف موعد التوصيل.',
