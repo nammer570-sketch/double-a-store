@@ -53,8 +53,7 @@ service cloud.firestore {
         && request.resource.data.subject is string && request.resource.data.subject.size() <= 150
         && request.resource.data.message is string && request.resource.data.message.size() <= 3000
         && request.resource.data.status == 'New';
-      allow read, update: if isAdmin();
-      allow delete: if false;
+      allow read, update, delete: if isAdmin();
     }
 
     match /products/{productId} {

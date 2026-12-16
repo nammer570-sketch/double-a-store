@@ -56,6 +56,8 @@ final Map<String, String> dynamicAr = {};
 const _arNew = <String, String>{
   'Ask about this order': 'اسأل عن هذا الطلب',
   'Reviews': 'التقييمات',
+  'Delete this review?': 'حذف هذا التقييم؟',
+  'Could not delete.': 'تعذر الحذف.',
   'Write a review': 'اكتب تقييماً',
   'Your review (optional)': 'تقييمك (اختياري)',
   'Submit': 'إرسال',

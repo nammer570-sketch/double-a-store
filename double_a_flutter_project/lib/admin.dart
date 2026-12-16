@@ -292,6 +292,35 @@ class _AdminMessageCard extends StatelessWidget {
                 child: Text('${m['subject']}',
                     style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
               ),
+              IconButton(
+                icon: const Icon(Icons.delete_outline),
+                onPressed: () async {
+                  final ok = await showDialog<bool>(
+                    context: context,
+                    builder: (c) => AlertDialog(
+                      title: const Text('Delete this message?'),
+                      actions: [
+                        TextButton(
+                            onPressed: () => Navigator.pop(c, false),
+                            child: const Text('Cancel')),
+                        TextButton(
+                            onPressed: () => Navigator.pop(c, true),
+                            child: const Text('Delete',
+                                style: TextStyle(color: Colors.red))),
+                      ],
+                    ),
+                  );
+                  if (ok != true) return;
+                  try {
+                    await doc.reference.delete();
+                  } catch (_) {
+                    if (context.mounted) {
+                      showMsg(context,
+                          'Could not delete. Update the Firestore rules.');
+                    }
+                  }
+                },
+              ),
               Checkbox(
                 value: done,
                 activeColor: gold,

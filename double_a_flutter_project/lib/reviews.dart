@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart' hide Text;
 
+import 'admin.dart' show isAdmin;
 import 'core.dart';
 import 'i18n.dart';
 
@@ -34,6 +35,30 @@ class _ReviewsSectionState extends State<ReviewsSection> {
       }
     } catch (_) {}
     return false;
+  }
+
+  Future<void> _delete(DocumentReference<Map<String, dynamic>> ref) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Delete this review?'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(c, true),
+              child:
+                  const Text('Delete', style: TextStyle(color: Colors.red))),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await ref.delete();
+    } catch (_) {
+      if (mounted) showMsg(context, 'Could not delete.');
+    }
   }
 
   Future<void> _write() async {
@@ -181,6 +206,17 @@ class _ReviewsSectionState extends State<ReviewsSection> {
                                   : Icons.star_border,
                               color: gold,
                               size: 16),
+                        const Spacer(),
+                        if (isAdmin ||
+                            d.data()['uid'] ==
+                                FirebaseAuth.instance.currentUser?.uid)
+                          InkWell(
+                            onTap: () => _delete(d.reference),
+                            child: const Padding(
+                              padding: EdgeInsets.all(4),
+                              child: Icon(Icons.delete_outline, size: 20),
+                            ),
+                          ),
                       ],
                     ),
                     if ('${d.data()['text'] ?? ''}'.isNotEmpty)
