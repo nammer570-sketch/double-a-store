@@ -55,6 +55,8 @@ final Map<String, String> dynamicAr = {};
 
 const _arNew = <String, String>{
   'Cart': 'السلة',
+  'Error details': 'تفاصيل الخطأ',
+  'Tap for details': 'اضغط للتفاصيل',
   'Compare': 'مقارنة',
   'Clear comparison': 'مسح المقارنة',
   'Pick two products to compare.': 'اختر منتجين للمقارنة.',

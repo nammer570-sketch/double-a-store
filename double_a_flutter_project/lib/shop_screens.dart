@@ -857,7 +857,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       ],
                     ),
                   ),
-                  Stack(
+                  Column(
                     children: [
                       SizedBox(
                     height: MediaQuery.of(context).size.height * 0.36,
@@ -872,14 +872,16 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       ),
                     ),
                   ),
-                      Positioned(
-                        left: 18,
-                        bottom: 10,
-                        child: Pressable(
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+                        child: Row(
+                          children: [
+                            Expanded(child: Pressable(
                           onTap: () => compareTap(context, p),
                           child: Container(
+                            alignment: Alignment.center,
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 14, vertical: 9),
+                                horizontal: 14, vertical: 11),
                             decoration: BoxDecoration(
                               color: surfaceC,
                               borderRadius: BorderRadius.circular(20),
@@ -899,19 +901,17 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                               ],
                             ),
                           ),
-                        ),
-                      ),
-                      Positioned(
-                        right: 18,
-                        bottom: 10,
-                        child: Pressable(
+                        )),
+                            const SizedBox(width: 12),
+                            Expanded(child: Pressable(
                           onTap: () => Navigator.of(context).push(
                               MaterialPageRoute(
                                   builder: (_) =>
                                       Product3DViewScreen(product: p))),
                           child: Container(
+                            alignment: Alignment.center,
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 14, vertical: 9),
+                                horizontal: 14, vertical: 11),
                             decoration: BoxDecoration(
                               color: ink,
                               borderRadius: BorderRadius.circular(20),
@@ -936,6 +936,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                               ],
                             ),
                           ),
+                        )),
+                          ],
                         ),
                       ),
                     ],

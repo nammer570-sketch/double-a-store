@@ -1005,17 +1005,40 @@ class _ErrorsTab extends StatelessWidget {
           separatorBuilder: (_, __) => const SizedBox(height: 8),
           itemBuilder: (_, i) {
             final e = docs[i].data();
-            return Container(
-              padding: const EdgeInsets.all(12),
-              decoration: _box(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(_when(e['createdAt']),
-                      style: const TextStyle(color: Colors.black54)),
-                  Text('${e['message']}',
-                      style: const TextStyle(fontWeight: FontWeight.w600)),
-                ],
+            return InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => showDialog<void>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('Error details'),
+                  content: SingleChildScrollView(
+                    child: SelectableText(
+                      '${e['message']}\n\n${e['stack'] ?? ''}',
+                      style: const TextStyle(fontSize: 11),
+                    ),
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('Close'),
+                    ),
+                  ],
+                ),
+              ),
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: _box(),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(_when(e['createdAt']),
+                        style: const TextStyle(color: Colors.black54)),
+                    Text('${e['message']}',
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
+                    const Text('Tap for details',
+                        style: TextStyle(color: Colors.black45, fontSize: 11)),
+                  ],
+                ),
               ),
             );
           },
