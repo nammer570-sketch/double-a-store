@@ -5,6 +5,7 @@ import 'package:flutter/material.dart' hide Text;
 import 'admin.dart';
 import 'catalog.dart';
 import 'core.dart';
+import 'fx.dart';
 import 'info_screens.dart';
 import 'shop_screens.dart';
 
@@ -138,14 +139,10 @@ class ActiveOrderCard extends StatelessWidget {
         return GestureDetector(
           onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const MyOrdersScreen())),
-          child: Container(
+          child: HoloCard(
+            fill: surfaceC,
             margin: const EdgeInsets.fromLTRB(20, 12, 20, 0),
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: surfaceC,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: gold, width: 1.5),
-            ),
             child: Row(
               children: [
                 const Icon(Icons.local_shipping_outlined, color: gold),

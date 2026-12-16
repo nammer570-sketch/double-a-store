@@ -7,6 +7,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 
 import 'admin.dart';
 import 'core.dart';
+import 'fx.dart';
 import 'orders.dart';
 import 'sync.dart';
 
@@ -141,6 +142,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
             title: const Text('Dark mode'),
             value: settings.dark,
             onChanged: (v) => settings.setDark(v),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            secondary: const Icon(Icons.volume_up_outlined),
+            title: const Text('Sound effects'),
+            value: Sfx.enabled,
+            onChanged: (v) async {
+              await Sfx.setEnabled(v);
+              if (mounted) setState(() {});
+            },
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,

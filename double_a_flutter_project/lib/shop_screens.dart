@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'admin.dart';
 import 'catalog.dart';
 import 'core.dart';
+import 'fx.dart';
 import 'extras.dart';
 import 'info_screens.dart';
 import 'orders.dart';
@@ -1866,7 +1867,7 @@ class OrderConfirmedScreen extends StatelessWidget {
     final from = DateTime.now().add(Duration(days: CheckoutData.express ? 1 : 3));
     final to = DateTime.now().add(Duration(days: CheckoutData.express ? 1 : 5));
     return Scaffold(
-      body: SafeArea(
+      body: ConfettiOverlay(child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
           child: Column(
@@ -1874,7 +1875,8 @@ class OrderConfirmedScreen extends StatelessWidget {
               const Text('Order Confirmed',
                   style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
               const Spacer(),
-              Container(
+              PulseRings(
+                child: Container(
                 width: 120,
                 height: 120,
                 decoration: BoxDecoration(
@@ -1888,6 +1890,7 @@ class OrderConfirmedScreen extends StatelessWidget {
                   ],
                 ),
                 child: const Icon(Icons.check, color: ink, size: 70),
+              ),
               ),
               const SizedBox(height: 30),
               const Text('Order Placed Successfully',
@@ -1978,7 +1981,7 @@ class OrderConfirmedScreen extends StatelessWidget {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 }

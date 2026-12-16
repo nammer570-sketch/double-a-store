@@ -8,6 +8,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'admin.dart';
+import 'fx.dart';
 import 'i18n.dart';
 import 'info_screens.dart';
 import 'orders.dart';
@@ -952,6 +953,7 @@ class AppState extends ChangeNotifier {
     final p = findProduct(id);
     if (p != null && !p.available) return;
     cart[id] = (cart[id] ?? 0) + n;
+    Sfx.play('add');
     notifyListeners();
   }
 
@@ -1072,7 +1074,8 @@ class GoldButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
+    final active = onPressed != null && !busy;
+    final btn = SizedBox(
       width: double.infinity,
       height: height,
       child: FilledButton(
@@ -1085,7 +1088,12 @@ class GoldButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(height / 2),
           ),
         ),
-        onPressed: busy ? null : onPressed,
+        onPressed: busy || onPressed == null
+            ? null
+            : () {
+                Sfx.play('tap');
+                onPressed!();
+              },
         child: busy
             ? const SizedBox(
                 width: 22,
@@ -1101,6 +1109,7 @@ class GoldButton extends StatelessWidget {
               ),
       ),
     );
+    return active ? Shimmer(radius: height / 2, child: btn) : btn;
   }
 }
 
@@ -1428,7 +1437,7 @@ class BottomBar extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: () {
-          HapticFeedback.selectionClick();
+          Sfx.play('tap');
           _go(context, i);
         },
         child: Padding(
@@ -1697,7 +1706,10 @@ class _PressableState extends State<Pressable> {
       onTapDown: (_) => setState(() => down = true),
       onTapUp: (_) => setState(() => down = false),
       onTapCancel: () => setState(() => down = false),
-      onTap: widget.onTap,
+      onTap: () {
+        Sfx.play('tap');
+        widget.onTap();
+      },
       child: AnimatedScale(
         scale: down ? 0.97 : 1,
         duration: const Duration(milliseconds: 110),

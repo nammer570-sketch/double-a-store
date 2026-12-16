@@ -13,6 +13,7 @@ dependencies:
   google_sign_in: ^6.2.2
   url_launcher: any
   shared_preferences: any
+  audioplayers: ^6.1.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -21,6 +22,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/
+    - assets/sounds/
   fonts:
     - family: Poppins
       fonts:

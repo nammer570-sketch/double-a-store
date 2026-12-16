@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart' hide Text;
 
 import 'core.dart';
+import 'fx.dart';
 
 /// Remembers the last products the customer opened (on this phone).
 class Recent {
@@ -109,13 +110,9 @@ class _BirthdayCardState extends State<BirthdayCard> {
       builder: (context, snap) {
         final pct = snap.data;
         if (pct == null) return const SizedBox.shrink();
-        return Container(
+        return HoloCard(
+          fill: gold,
           margin: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: gold,
-            borderRadius: BorderRadius.circular(16),
-          ),
           child: Row(
             children: [
               const Icon(Icons.cake_outlined, color: ink, size: 30),
