@@ -1868,7 +1868,7 @@ class ProductCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
-                          '-$discount%',
+                          '\u200E-$discount%',
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w800,

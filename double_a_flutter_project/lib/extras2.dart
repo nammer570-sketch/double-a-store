@@ -151,7 +151,7 @@ class _DealOfTheDayState extends State<DealOfTheDay>
                         decoration: BoxDecoration(
                             color: const Color(0xFFD93025),
                             borderRadius: BorderRadius.circular(8)),
-                        child: Text('-$pct%',
+                        child: Text('\u200E-$pct%',
                             style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 12,
@@ -308,7 +308,7 @@ class CompareScreen extends StatelessWidget {
                     'Discount',
                     items
                         .map((p) => p.oldPrice != null && p.oldPrice! > p.price
-                            ? '-${(((p.oldPrice! - p.price) * 100) / p.oldPrice!).round()}%'
+                            ? '\u200E-${(((p.oldPrice! - p.price) * 100) / p.oldPrice!).round()}%'
                             : '-')
                         .toList()),
                 _row('Category', items.map((p) => p.category).toList()),

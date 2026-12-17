@@ -35,7 +35,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   static const banners = [
     'assets/images/banner_train.jpg',
-    'assets/images/banner_fuel.jpg',
     'assets/images/banner_style.jpg',
   ];
 
@@ -86,20 +85,28 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                         const Spacer(),
-                        const Text(
-                          'Double ',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const Text(
-                          'A',
-                          style: TextStyle(
-                            color: gold,
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
+                        Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: const [
+                              Text(
+                                'Double ',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              Text(
+                                'A',
+                                style: TextStyle(
+                                  color: gold,
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                         const Spacer(),
@@ -996,7 +1003,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       if (p.bestSeller) _pill('Best seller', bg: gold, fg: Colors.black),
                       if (p.isNew) _pill('New', bg: Colors.black, fg: gold),
                       if (p.freeSample) _pill('Free sample available'),
-                      if (discount > 0) _pill('-$discount%', bg: Colors.red, fg: Colors.white),
+                      if (discount > 0) _pill('\u200E-$discount%', bg: Colors.red, fg: Colors.white),
                     ],
                   ),
                   const SizedBox(height: 14),
@@ -1156,9 +1163,13 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                                 app.add(p.id, qty);
                                 showMsg(context, 'Added to cart');
                               },
-                        child: Text(p.available ? 'Add to cart' : 'Out of stock',
-                            style: TextStyle(
-                                fontSize: 19, fontWeight: FontWeight.bold)),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(p.available ? 'Add to cart' : 'Out of stock',
+                              maxLines: 1,
+                              style: TextStyle(
+                                  fontSize: 19, fontWeight: FontWeight.bold)),
+                        ),
                       ),
                     ),
                   ),
