@@ -331,6 +331,12 @@ const builtInProducts = <Product>[
         'Optimum Nutrition (ON) Gold Standard 100% Whey Protein Powder, Double Rich Chocolate, 2.27 kg (5 lbs).',
     price: 5600,
     bestSeller: true,
+    images: [
+      'assets/images/whey_on_back1.jpg',
+      'assets/images/whey_on_back2.jpg',
+      'assets/images/whey_on_flavor.jpg',
+      'assets/images/whey_on_facts.jpg',
+    ],
   ),
   Product(
     id: 'iso100',

@@ -21,7 +21,16 @@ class Catalog {
     if (snap.docs.isEmpty) return;
     final list = <Product>[];
     for (final d in snap.docs) {
-      final p = Product.fromMap(d.id, d.data());
+      var p = Product.fromMap(d.id, d.data());
+      if (p.images.isEmpty) {
+        // Photos shipped with the app fill in for products that have none.
+        for (final b in builtInProducts) {
+          if (b.id == p.id && b.images.isNotEmpty) {
+            p = Product.fromMap(d.id, {...d.data(), 'images': b.images});
+            break;
+          }
+        }
+      }
       if (p.name.isNotEmpty) list.add(p);
     }
     if (list.isEmpty) return;
