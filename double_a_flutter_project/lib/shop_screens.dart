@@ -865,10 +865,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       padding: const EdgeInsets.fromLTRB(40, 6, 40, 24),
                       child: GestureDetector(
                         onTap: () => showProductZoom(context, p.image),
-                        child: Hero(
-                          tag: widget.heroTag ?? 'product-${p.id}',
-                          child: ProductImage(p.image, fit: BoxFit.contain),
-                        ),
+                        child: ProductImage(p.image, fit: BoxFit.contain),
                       ),
                     ),
                   ),

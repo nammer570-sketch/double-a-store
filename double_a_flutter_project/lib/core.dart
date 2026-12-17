@@ -1772,10 +1772,7 @@ class ProductCard extends StatelessWidget {
                         ),
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      child: Hero(
-                        tag: heroTag,
-                        child: ProductImage(product.image, fit: BoxFit.contain),
-                      ),
+                      child: ProductImage(product.image, fit: BoxFit.contain),
                     ),
                   ),
                   Positioned(
