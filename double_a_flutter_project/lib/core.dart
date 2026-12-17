@@ -771,9 +771,21 @@ class ProductImage extends StatelessWidget {
     Widget broken(BuildContext _, Object __, StackTrace? ___) => SizedBox(
           width: width,
           height: height,
-          child: const Center(
-              child: Icon(Icons.image_not_supported_outlined,
-                  color: Colors.black26)),
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.image_not_supported_outlined,
+                    color: Colors.black26),
+                const SizedBox(height: 4),
+                Text(
+                  src.length > 34 ? src.substring(src.length - 34) : src,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 9, color: Colors.black38),
+                ),
+              ],
+            ),
+          ),
         );
     Widget fade(BuildContext c, Widget child, int? frame, bool sync) {
       if (sync) return child;
