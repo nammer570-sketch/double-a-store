@@ -302,7 +302,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           items: bestSellers,
                         )),
                       ),
-                      _productRow(bestSellers, 'best'),
+                      _productRow(bestSellers, 'best', ranked: true),
                       _sectionHeader(
                         'New Arrivals:',
                         () => _open(ProductGridScreen(
@@ -355,7 +355,9 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       );
 
-  Widget _productRow(List<Product> items, String scope) => SizedBox(
+  Widget _productRow(List<Product> items, String scope,
+          {bool ranked = false}) =>
+      SizedBox(
         height: 330,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
@@ -364,7 +366,34 @@ class _HomeScreenState extends State<HomeScreen> {
           separatorBuilder: (_, __) => const SizedBox(width: 12),
           itemBuilder: (_, i) => SizedBox(
             width: 170,
-            child: ProductCard(product: items[i], heroScope: scope),
+            child: Stack(
+              children: [
+                ProductCard(product: items[i], heroScope: scope),
+                if (ranked && i < 5)
+                  Positioned(
+                    top: 14,
+                    left: 0,
+                    right: 0,
+                    child: IgnorePointer(
+                      child: Center(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: ink,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text('#${i + 1}',
+                              style: const TextStyle(
+                                  color: gold,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800)),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       );
@@ -863,9 +892,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                     height: MediaQuery.of(context).size.height * 0.36,
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(40, 6, 40, 24),
-                      child: GestureDetector(
-                        onTap: () => showProductZoom(context, p.image),
-                        child: ProductImage(p.image, fit: BoxFit.contain),
+                      child: ProductGallery(
+                        sources: [p.image, ...p.images],
+                        onTap: (src) => showProductZoom(context, src),
                       ),
                     ),
                   ),

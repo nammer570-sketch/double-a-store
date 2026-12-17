@@ -105,9 +105,11 @@ class DoubleAApp extends StatelessWidget {
               ),
             );
           },
-          home: Prefs.get('pref:onboarded') == '1'
-              ? const AuthGate()
-              : const OnboardingScreen(next: AuthGate()),
+          home: SplashGate(
+            child: Prefs.get('pref:onboarded') == '1'
+                ? const AuthGate()
+                : const OnboardingScreen(next: AuthGate()),
+          ),
         ),
       ),
     );

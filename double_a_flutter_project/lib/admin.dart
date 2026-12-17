@@ -759,6 +759,7 @@ class _ProductsTabState extends State<_ProductsTab> {
     final price = TextEditingController(text: p == null ? '' : '${p.price}');
     final old = TextEditingController(text: p?.oldPrice?.toString() ?? '');
     final image = TextEditingController(text: p?.image ?? '');
+    final extra = TextEditingController(text: (p?.images ?? const <String>[]).join('\n'));
     final desc = TextEditingController(text: p?.description ?? '');
     final stockC = TextEditingController(text: p?.stock?.toString() ?? '');
     final nameAr = TextEditingController(text: p?.nameAr ?? '');
@@ -817,6 +818,11 @@ class _ProductsTabState extends State<_ProductsTab> {
                     controller: image,
                     decoration: const InputDecoration(
                         labelText: 'Image link (https://...)')),
+                TextField(
+                    controller: extra,
+                    maxLines: 4,
+                    decoration: const InputDecoration(
+                        labelText: 'More photos (one link per line)')),
                 TextField(
                     controller: desc,
                     maxLines: 4,
@@ -955,6 +961,11 @@ class _ProductsTabState extends State<_ProductsTab> {
                   stock: int.tryParse(stockC.text.trim()),
                   nameAr: nameAr.text.trim(),
                   descriptionAr: descAr.text.trim(),
+                  images: extra.text
+                      .split('\n')
+                      .map((e) => e.trim())
+                      .where((e) => e.startsWith('http'))
+                      .toList(),
                 ).toMap();
                 try {
                   await Catalog.collection.doc(id).set(data);

@@ -350,3 +350,175 @@ class _ConfettiPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _ConfettiPainter old) => old.t != t;
 }
+
+
+/// Grey shimmering placeholder shown while an image loads.
+class Skeleton extends StatefulWidget {
+  final double radius;
+  const Skeleton({super.key, this.radius = 12});
+
+  @override
+  State<Skeleton> createState() => _SkeletonState();
+}
+
+class _SkeletonState extends State<Skeleton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController c = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 1300))
+    ..repeat();
+
+  @override
+  void dispose() {
+    c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = settings.dark;
+    final base = dark ? const Color(0xFF2A2A2D) : const Color(0xFFEDEDED);
+    final hi = dark ? const Color(0xFF3C3C41) : const Color(0xFFF9F9F9);
+    return AnimatedBuilder(
+      animation: c,
+      builder: (_, __) {
+        final x = -1.5 + c.value * 3;
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(widget.radius),
+            gradient: LinearGradient(
+              begin: Alignment(x - 1, 0),
+              end: Alignment(x + 1, 0),
+              colors: [base, hi, base],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Gently floats its child up and down.
+class Floating extends StatefulWidget {
+  final Widget child;
+  const Floating({super.key, required this.child});
+
+  @override
+  State<Floating> createState() => _FloatingState();
+}
+
+class _FloatingState extends State<Floating>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController c = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 2200))
+    ..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: c,
+      builder: (_, child) => Transform.translate(
+          offset: Offset(0, -8 * Curves.easeInOut.transform(c.value)),
+          child: child),
+      child: widget.child,
+    );
+  }
+}
+
+/// Product photo on a soft "studio" floor shadow.
+class StudioPhoto extends StatelessWidget {
+  final String src;
+  const StudioPhoto(this.src, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Align(
+          alignment: const Alignment(0, 0.92),
+          child: FractionallySizedBox(
+            widthFactor: 0.62,
+            child: Container(
+              height: 12,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(60),
+                gradient: RadialGradient(colors: [
+                  Colors.black.withOpacity(settings.dark ? 0.45 : 0.16),
+                  Colors.transparent,
+                ]),
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: ProductImage(src, fit: BoxFit.contain),
+        ),
+      ],
+    );
+  }
+}
+
+/// Swipeable photo gallery with dots (falls back to one photo).
+class ProductGallery extends StatefulWidget {
+  final List<String> sources;
+  final void Function(String src) onTap;
+  const ProductGallery({super.key, required this.sources, required this.onTap});
+
+  @override
+  State<ProductGallery> createState() => _ProductGalleryState();
+}
+
+class _ProductGalleryState extends State<ProductGallery> {
+  int page = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.sources;
+    if (s.length < 2) {
+      return GestureDetector(
+        onTap: () => widget.onTap(s.first),
+        child: StudioPhoto(s.first),
+      );
+    }
+    return Stack(
+      children: [
+        PageView.builder(
+          itemCount: s.length,
+          onPageChanged: (i) => setState(() => page = i),
+          itemBuilder: (_, i) => GestureDetector(
+            onTap: () => widget.onTap(s[i]),
+            child: StudioPhoto(s[i]),
+          ),
+        ),
+        Positioned(
+          bottom: 0,
+          left: 0,
+          right: 0,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var i = 0; i < s.length; i++)
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  width: i == page ? 18 : 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color: i == page ? gold : Colors.black26,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

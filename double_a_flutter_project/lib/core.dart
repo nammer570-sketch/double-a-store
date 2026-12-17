@@ -240,6 +240,9 @@ class Product {
   /// Optional Arabic texts, shown when the app is in Arabic.
   final String nameAr, descriptionAr;
 
+  /// Extra photos (links) for the gallery and the 3D spin.
+  final List<String> images;
+
   bool get available => active && inStock && (stock == null || stock! > 0);
 
   const Product({
@@ -260,6 +263,7 @@ class Product {
     this.stock,
     this.nameAr = '',
     this.descriptionAr = '',
+    this.images = const [],
   });
 
   Map<String, dynamic> toMap() => {
@@ -279,6 +283,7 @@ class Product {
         'stock': stock,
         'nameAr': nameAr,
         'descriptionAr': descriptionAr,
+        'images': images,
       };
 
   factory Product.fromMap(String id, Map<String, dynamic> m) {
@@ -302,6 +307,12 @@ class Product {
       stock: (m['stock'] as num?)?.toInt(),
       nameAr: str('nameAr'),
       descriptionAr: str('descriptionAr'),
+      images: m['images'] is List
+          ? (m['images'] as List)
+              .map((e) => '$e'.trim())
+              .where((e) => e.isNotEmpty)
+              .toList()
+          : const [],
     );
   }
 }
@@ -760,11 +771,12 @@ class ProductImage extends StatelessWidget {
         );
     Widget fade(BuildContext c, Widget child, int? frame, bool sync) {
       if (sync) return child;
-      return AnimatedOpacity(
-        opacity: frame == null ? 0 : 1,
-        duration: const Duration(milliseconds: 250),
-        child: child,
-      );
+      if (frame != null) return child;
+      return LayoutBuilder(builder: (_, cons) {
+        final bounded = cons.hasBoundedWidth && cons.hasBoundedHeight;
+        if (!bounded) return Opacity(opacity: 0, child: child);
+        return const SizedBox.expand(child: Skeleton());
+      });
     }
 
     if (src.startsWith('http')) {
@@ -1286,14 +1298,23 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 90,
-              height: 90,
-              decoration: BoxDecoration(
-                color: fillC,
-                shape: BoxShape.circle,
+            Floating(
+              child: Container(
+                width: 96,
+                height: 96,
+                decoration: BoxDecoration(
+                  color: fillC,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: gold, width: 2),
+                  boxShadow: [
+                    BoxShadow(
+                        color: gold.withOpacity(0.25),
+                        blurRadius: 24,
+                        spreadRadius: 2),
+                  ],
+                ),
+                child: Icon(icon, size: 44, color: mutedC),
               ),
-              child: Icon(icon, size: 42, color: mutedC),
             ),
             const SizedBox(height: 18),
             Text(
@@ -1675,10 +1696,16 @@ class HeartButton extends StatelessWidget {
                 BoxShadow(color: Colors.black26, blurRadius: 5, offset: Offset(0, 2)),
               ],
             ),
-            child: Icon(
-              fav ? Icons.favorite : Icons.favorite_border,
-              size: 20,
-              color: fav ? Colors.red : ink,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 380),
+              switchInCurve: Curves.elasticOut,
+              transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+              child: Icon(
+                fav ? Icons.favorite : Icons.favorite_border,
+                key: ValueKey(fav),
+                size: 20,
+                color: fav ? Colors.red : ink,
+              ),
             ),
           ),
         );
@@ -1772,7 +1799,7 @@ class ProductCard extends StatelessWidget {
                         ),
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      child: ProductImage(product.image, fit: BoxFit.contain),
+                      child: StudioPhoto(product.image),
                     ),
                   ),
                   Positioned(

@@ -54,12 +54,12 @@ class _Product3DViewScreenState extends State<Product3DViewScreen>
     });
   }
 
-  Widget _layer(String src, double size, double z, int kind) {
+  Widget _layer(String src, double size, double z, int kind, {double? yaw}) {
     // kind: 0 back, 1 middle, 2 front
     final m = Matrix4.identity()
       ..setEntry(3, 2, 0.0011)
       ..rotateX(rotX)
-      ..rotateY(rotY)
+      ..rotateY(yaw ?? rotY)
       ..translate(0.0, 0.0, z);
     Widget img = Container(
       width: size,
@@ -112,17 +112,30 @@ class _Product3DViewScreenState extends State<Product3DViewScreen>
     final p = widget.product;
     final w = MediaQuery.of(context).size.width;
     final size = math.min(w * 0.68, 300.0) * scale;
-    const n = 9;
-    const thick = 34.0;
+    final srcs = [p.image, ...p.images];
     final layers = <MapEntry<double, Widget>>[];
-    for (var i = 0; i < n; i++) {
-      final z = (i / (n - 1) - 0.5) * thick;
-      final depth = z * math.cos(rotY) * math.cos(rotX);
+    if (srcs.length >= 3) {
+      // Real multi-angle spin: the angle picks which photo is shown.
+      final k = srcs.length;
+      final sector = 2 * math.pi / k;
+      var a = rotY % (2 * math.pi);
+      if (a < 0) a += 2 * math.pi;
+      final idx = (a / sector).floor() % k;
+      final within = (a % sector) / sector - 0.5;
       layers.add(MapEntry(
-          depth,
-          _layer(p.image, size, z, i == n - 1 ? 2 : (i == 0 ? 0 : 1))));
+          0.0, _layer(srcs[idx], size, 0, 2, yaw: within * 0.45)));
+    } else {
+      const n = 9;
+      const thick = 34.0;
+      for (var i = 0; i < n; i++) {
+        final z = (i / (n - 1) - 0.5) * thick;
+        final depth = z * math.cos(rotY) * math.cos(rotX);
+        layers.add(MapEntry(
+            depth,
+            _layer(p.image, size, z, i == n - 1 ? 2 : (i == 0 ? 0 : 1))));
+      }
+      layers.sort((a, b) => a.key.compareTo(b.key));
     }
-    layers.sort((a, b) => a.key.compareTo(b.key));
     // If we are looking at the back, the "front" layer is drawn first; that is
     // fine because the sort follows real depth.
     return Scaffold(

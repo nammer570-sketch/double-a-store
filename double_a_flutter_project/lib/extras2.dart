@@ -389,3 +389,78 @@ class CompareScreen extends StatelessWidget {
     );
   }
 }
+
+
+// ---------------------------------------------------------------------------
+// Splash screen (plays once per app launch)
+// ---------------------------------------------------------------------------
+
+bool _splashShown = false;
+
+class SplashGate extends StatefulWidget {
+  final Widget child;
+  const SplashGate({super.key, required this.child});
+
+  @override
+  State<SplashGate> createState() => _SplashGateState();
+}
+
+class _SplashGateState extends State<SplashGate> {
+  bool done = _splashShown;
+  Timer? t;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!done) {
+      t = Timer(const Duration(milliseconds: 1700), () {
+        _splashShown = true;
+        if (mounted) setState(() => done = true);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    t?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 500),
+      child: done
+          ? KeyedSubtree(key: const ValueKey('app'), child: widget.child)
+          : Scaffold(
+              key: const ValueKey('splash'),
+              backgroundColor: const Color(0xFF0A0A0A),
+              body: Center(
+                child: PulseRings(
+                  size: 260,
+                  child: Container(
+                    width: 120,
+                    height: 120,
+                    decoration: BoxDecoration(
+                      color: gold,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                            color: gold.withOpacity(0.5),
+                            blurRadius: 40,
+                            spreadRadius: 6),
+                      ],
+                    ),
+                    alignment: Alignment.center,
+                    child: const Text('AA',
+                        style: TextStyle(
+                            color: ink,
+                            fontSize: 46,
+                            fontWeight: FontWeight.w800)),
+                  ),
+                ),
+              ),
+            ),
+    );
+  }
+}
