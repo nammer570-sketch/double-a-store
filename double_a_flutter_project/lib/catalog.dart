@@ -22,13 +22,11 @@ class Catalog {
     final list = <Product>[];
     for (final d in snap.docs) {
       var p = Product.fromMap(d.id, d.data());
-      if (p.images.isEmpty) {
-        // Photos shipped with the app fill in for products that have none.
-        for (final b in builtInProducts) {
-          if (b.id == p.id && b.images.isNotEmpty) {
-            p = Product.fromMap(d.id, {...d.data(), 'images': b.images});
-            break;
-          }
+      // Photos shipped with the app win over links typed in Admin.
+      for (final b in builtInProducts) {
+        if (b.id == p.id && b.images.isNotEmpty) {
+          p = Product.fromMap(d.id, {...d.data(), 'images': b.images});
+          break;
         }
       }
       if (p.name.isNotEmpty) list.add(p);

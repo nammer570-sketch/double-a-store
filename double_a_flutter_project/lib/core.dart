@@ -224,6 +224,15 @@ Future<void> logout(BuildContext context) async {
 // Products and app state
 // ---------------------------------------------------------------------------
 
+/// Turns a Google Drive "view" link into a direct image link.
+String directImageLink(String url) {
+  final m = RegExp(r'drive\.google\.com/file/d/([^/?#]+)').firstMatch(url);
+  if (m != null) {
+    return 'https://drive.google.com/uc?export=view&id=${m.group(1)}';
+  }
+  return url;
+}
+
 class Product {
   final String id, name, subtitle, category, image, description;
   final int price;
@@ -294,7 +303,7 @@ class Product {
       name: str('name'),
       subtitle: str('subtitle'),
       category: str('category'),
-      image: str('image'),
+      image: directImageLink(str('image')),
       description: str('description'),
       price: (m['price'] as num?)?.toInt() ?? 0,
       oldPrice: (m['oldPrice'] as num?)?.toInt(),
@@ -309,7 +318,7 @@ class Product {
       descriptionAr: str('descriptionAr'),
       images: m['images'] is List
           ? (m['images'] as List)
-              .map((e) => '$e'.trim())
+              .map((e) => directImageLink('$e'.trim()))
               .where((e) => e.isNotEmpty)
               .toList()
           : const [],
