@@ -35,6 +35,7 @@ class _SearchScreenState extends State<SearchScreen> {
   String? category;
   late RangeValues range = RangeValues(0, _maxPrice.toDouble());
   bool onSale = false;
+  bool inStock = false;
   SortOption sort = SortOption.featured;
   List<String> recent = [];
 
@@ -56,7 +57,8 @@ class _SearchScreenState extends State<SearchScreen> {
       range.start > 0 || range.end < _maxPrice.toDouble();
 
   int get activeFilters =>
-      (category != null ? 1 : 0) + (priceFiltered ? 1 : 0) + (onSale ? 1 : 0);
+      (category != null ? 1 : 0) + (priceFiltered ? 1 : 0) + (onSale ? 1 : 0) +
+      (inStock ? 1 : 0);
 
   bool get searching => query.trim().isNotEmpty || activeFilters > 0;
 
@@ -72,6 +74,7 @@ class _SearchScreenState extends State<SearchScreen> {
       if (category != null && p.category != category) return false;
       if (p.price < range.start || p.price > range.end) return false;
       if (onSale && p.oldPrice == null) return false;
+      if (inStock && !p.available) return false;
       return true;
     }).toList();
     return sortProducts(list, sort);
@@ -97,12 +100,14 @@ class _SearchScreenState extends State<SearchScreen> {
         category = null;
         range = RangeValues(0, _maxPrice.toDouble());
         onSale = false;
+        inStock = false;
       });
 
   Future<void> _openFilters() async {
     String? cat = category;
     var r = range;
     var sale = onSale;
+    var stock = inStock;
     final applied = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -169,6 +174,13 @@ class _SearchScreenState extends State<SearchScreen> {
                     value: sale,
                     onChanged: (v) => setSheet(() => sale = v),
                   ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    activeColor: gold,
+                    title: const Text('In stock only'),
+                    value: stock,
+                    onChanged: (v) => setSheet(() => stock = v),
+                  ),
                   const SizedBox(height: 8),
                   Row(
                     children: [
@@ -182,6 +194,7 @@ class _SearchScreenState extends State<SearchScreen> {
                             cat = null;
                             r = RangeValues(0, _maxPrice.toDouble());
                             sale = false;
+                            stock = false;
                           }),
                           child: const Text('Reset'),
                         ),
@@ -208,6 +221,7 @@ class _SearchScreenState extends State<SearchScreen> {
         category = cat;
         range = r;
         onSale = sale;
+        inStock = stock;
       });
     }
   }

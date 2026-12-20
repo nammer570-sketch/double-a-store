@@ -12,6 +12,7 @@ String tr(String s) {
   final direct = _ar[s] ?? _arNew[s];
   if (direct != null) return direct;
   for (final t in _templates) {
+  'In stock only': 'المتوفر فقط',
     final match = t.pattern.firstMatch(s);
     if (match != null) {
       var r = t.result;

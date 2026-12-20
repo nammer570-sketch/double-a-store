@@ -189,6 +189,28 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
+          SizedBox(
+            height: 52,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              children: [
+                for (final c in allCategories)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ActionChip(
+                      label: Text(c),
+                      backgroundColor: fillC,
+                      side: BorderSide.none,
+                      onPressed: () => _open(ProductGridScreen(
+                        title: '$c :',
+                        items: productsIn([c]),
+                      )),
+                    ),
+                  ),
+              ],
+            ),
+          ),
           Expanded(
             child: RefreshIndicator(
  onRefresh: () async {
@@ -253,28 +275,6 @@ class _HomeScreenState extends State<HomeScreen> {
                             () => _open(const CategoriesScreen()),
                           ),
                         ],
-                      ),
-                      SizedBox(
-                        height: 52,
-                        child: ListView(
-                          scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                          children: [
-                            for (final c in allCategories)
-                              Padding(
-                                padding: const EdgeInsets.only(right: 8),
-                                child: ActionChip(
-                                  label: Text(c),
-                                  backgroundColor: fillC,
-                                  side: BorderSide.none,
-                                  onPressed: () => _open(ProductGridScreen(
-                                    title: '$c :',
-                                    items: productsIn([c]),
-                                  )),
-                                ),
-                              ),
-                          ],
-                        ),
                       ),
                       Container(
                         margin: const EdgeInsets.fromLTRB(20, 18, 20, 0),
@@ -1446,15 +1446,43 @@ class _StepBar extends StatelessWidget {
                 height: 4,
                 margin: const EdgeInsets.symmetric(horizontal: 6),
                 decoration: BoxDecoration(
-                  color: i < step ? gold : const Color(0xFFDDDDDD),
+                  color: const Color(0xFFDDDDDD),
                   borderRadius: BorderRadius.circular(2),
+                ),
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(
+                      begin: i < step - 1 ? 1.0 : 0.0,
+                      end: i < step ? 1.0 : 0.0),
+                  duration: const Duration(milliseconds: 500),
+                  curve: Curves.easeOutCubic,
+                  builder: (_, v, __) => Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: FractionallySizedBox(
+                      widthFactor: v,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: gold,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
         ),
         const SizedBox(height: 6),
-        Text('Step $step of 3 : $label'),
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: const Duration(milliseconds: 400),
+          builder: (_, v, child) => Opacity(
+            opacity: v,
+            child: Transform.translate(
+                offset: Offset(0, 6 * (1 - v)), child: child),
+          ),
+          child: Text('Step $step of 3 : $label'),
+        ),
       ],
     );
   }
