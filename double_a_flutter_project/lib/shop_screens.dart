@@ -458,6 +458,13 @@ class _ProductGridScreenState extends State<ProductGridScreen> {
   bool onSale = false;
   bool inStockOnly = false;
   int band = 0; // 0 any, 1 under 500, 2 500-2000, 3 over 2000
+  final scrollC = ScrollController();
+
+  @override
+  void dispose() {
+    scrollC.dispose();
+    super.dispose();
+  }
 
   bool _passes(Product p) {
     if (onSale && p.oldPrice == null) return false;
@@ -515,7 +522,10 @@ class _ProductGridScreenState extends State<ProductGridScreen> {
                 Expanded(
                   child: items.isEmpty
                       ? const EmptyState('No products match your filters.')
-                      : GridView.builder(
+                      : ScrollTopWrap(
+                          controller: scrollC,
+                          child: GridView.builder(
+                          controller: scrollC,
                           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                           itemCount: items.length,
                           gridDelegate:
@@ -537,7 +547,7 @@ class _ProductGridScreenState extends State<ProductGridScreen> {
                             ),
                             child: ProductCard(product: items[i]),
                           ),
-                        ),
+                        )),
                 ),
               ],
             ),
@@ -1196,9 +1206,25 @@ class CartScreen extends StatefulWidget {
 
 class _CartScreenState extends State<CartScreen> {
   final promoC = TextEditingController();
+  final scrollC = ScrollController();
+
+  void _removeWithUndo(Product p, int n) {
+    app.removeAll(p.id);
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(SnackBar(
+      content: Text('${p.name} removed'),
+      action: SnackBarAction(
+        label: 'Undo',
+        textColor: gold,
+        onPressed: () => app.add(p.id, n),
+      ),
+    ));
+  }
 
   @override
   void dispose() {
+    scrollC.dispose();
     promoC.dispose();
     super.dispose();
   }
@@ -1294,7 +1320,10 @@ class _CartScreenState extends State<CartScreen> {
           return Column(
             children: [
               Expanded(
-                child: ListView.separated(
+                child: ScrollTopWrap(
+                  controller: scrollC,
+                  child: ListView.separated(
+                  controller: scrollC,
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
                   itemCount: ids.length + 2,
                   separatorBuilder: (_, __) => const SizedBox(height: 10),
@@ -1368,7 +1397,7 @@ class _CartScreenState extends State<CartScreen> {
                             ),
                           ),
                           IconButton(
-                            onPressed: () => app.removeAll(p.id),
+                            onPressed: () => _removeWithUndo(p, n),
                             icon: const Icon(Icons.delete_outline),
                           ),
                         ],
@@ -1376,7 +1405,7 @@ class _CartScreenState extends State<CartScreen> {
                     ),
                     );
                   },
-                ),
+                )),
               ),
               Container(
                 decoration: BoxDecoration(

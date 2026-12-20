@@ -522,3 +522,51 @@ class _ProductGalleryState extends State<ProductGallery> {
     );
   }
 }
+
+
+/// Floating "back to top" button that appears after scrolling down.
+class ScrollTopWrap extends StatelessWidget {
+  final ScrollController controller;
+  final Widget child;
+
+  const ScrollTopWrap({super.key, required this.controller, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        child,
+        Positioned(
+          right: 16,
+          bottom: 16,
+          child: AnimatedBuilder(
+            animation: controller,
+            builder: (_, __) {
+              final show = controller.hasClients && controller.offset > 500;
+              return AnimatedScale(
+                scale: show ? 1 : 0,
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOutBack,
+                child: FloatingActionButton.small(
+                  heroTag: null,
+                  backgroundColor: gold,
+                  foregroundColor: ink,
+                  elevation: 3,
+                  onPressed: show
+                      ? () {
+                          Sfx.play('tap');
+                          controller.animateTo(0,
+                              duration: const Duration(milliseconds: 450),
+                              curve: Curves.easeOutCubic);
+                        }
+                      : null,
+                  child: const Icon(Icons.keyboard_arrow_up_rounded),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
