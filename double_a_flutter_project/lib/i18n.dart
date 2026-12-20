@@ -12,7 +12,6 @@ String tr(String s) {
   final direct = _ar[s] ?? _arNew[s];
   if (direct != null) return direct;
   for (final t in _templates) {
-  'In stock only': 'المتوفر فقط',
     final match = t.pattern.firstMatch(s);
     if (match != null) {
       var r = t.result;
@@ -55,6 +54,7 @@ class _Tpl {
 final Map<String, String> dynamicAr = {};
 
 const _arNew = <String, String>{
+  'In stock only': 'المتوفر فقط',
   'Cart': 'السلة',
   'Error details': 'تفاصيل الخطأ',
   'Tap for details': 'اضغط للتفاصيل',
