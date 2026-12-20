@@ -516,7 +516,8 @@ class _ProductGridScreenState extends State<ProductGridScreen> {
                   child: items.isEmpty
                       ? const EmptyState('No products match your filters.')
                       : GridView.builder(
-                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                          clipBehavior: Clip.none,
+                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
                           itemCount: items.length,
                           gridDelegate:
                               const SliverGridDelegateWithFixedCrossAxisCount(
@@ -1295,7 +1296,8 @@ class _CartScreenState extends State<CartScreen> {
             children: [
               Expanded(
                 child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  clipBehavior: Clip.none,
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                   itemCount: ids.length + 2,
                   separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (_, i) {
