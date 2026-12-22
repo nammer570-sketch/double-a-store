@@ -202,6 +202,15 @@ class Prefs {
   static Future<void> set(String key, String value) async {
     await _prefs?.setString(key, value);
   }
+
+  /// Removes everything stored on this phone for one customer.
+  static Future<void> clearUser(String uid) async {
+    final p = _prefs;
+    if (p == null) return;
+    for (final k in p.getKeys().where((k) => k.startsWith('$uid:')).toList()) {
+      await p.remove(k);
+    }
+  }
 }
 
 /// Storage key that belongs to the signed-in user.

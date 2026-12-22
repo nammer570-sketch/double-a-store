@@ -54,6 +54,7 @@ class _Tpl {
 final Map<String, String> dynamicAr = {};
 
 const _arNew = <String, String>{
+  'Password must be at least 8 characters.': 'كلمة المرور يجب ألا تقل عن 8 أحرف.',
   'In stock only': 'المتوفر فقط',
   'Cart': 'السلة',
   'Error details': 'تفاصيل الخطأ',

@@ -14,6 +14,7 @@ service cloud.firestore {
 
     function validOrder(d) {
       return d.uid == request.auth.uid
+        && d.get('email', request.auth.token.email) == request.auth.token.email
         && d.keys().hasOnly(['number','uid','email','name','phone','governorate','address',
                              'items','subtotal','discount','shipping','total','payment',
                              'express','status','promo','notes','createdAt'])
@@ -50,6 +51,9 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid','email','name','phone','subject','message','status','createdAt'])
+        && request.resource.data.get('email', request.auth.token.email) == request.auth.token.email
+        && request.resource.data.get('name', '').size() <= 120
+        && request.resource.data.get('phone', '').size() <= 30
         && request.resource.data.subject is string && request.resource.data.subject.size() <= 150
         && request.resource.data.message is string && request.resource.data.message.size() <= 3000
         && request.resource.data.status == 'New';
@@ -79,6 +83,7 @@ service cloud.firestore {
         && request.resource.data.rating is number
         && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
         && request.resource.data.text is string && request.resource.data.text.size() <= 600
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60
         && request.resource.data.createdAt == request.time;
       allow delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
     }
@@ -89,12 +94,19 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow read, write: if signedIn() && request.auth.uid == uid;
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['cart','favorites','updatedAt'])
+        && request.resource.data.cart is map
+        && request.resource.data.favorites is list
+        && request.resource.data.favorites.size() <= 200;
     }
 
     match /errors/{errorId} {
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['message','stack','uid','createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.stack is string && request.resource.data.stack.size() <= 1000
         && request.resource.data.message is string && request.resource.data.message.size() <= 400;
       allow read, delete: if isAdmin();
     }

@@ -69,6 +69,10 @@ class _AuthScreenState extends State<AuthScreen> {
         showMsg(context, 'Passwords do not match.');
         return;
       }
+      if (pass.length < 8) {
+        showMsg(context, 'Password must be at least 8 characters.');
+        return;
+      }
     }
 
     setState(() => busy = true);

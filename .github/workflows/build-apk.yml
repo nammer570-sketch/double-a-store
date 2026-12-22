@@ -48,7 +48,8 @@ jobs:
             echo "$RELEASE_KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
             echo "Signing with the private release key"
           else
-            echo "Signing with the shared debug key"
+            echo "RELEASE_KEYSTORE_B64 secret is missing: refusing to sign with the public debug key"
+            exit 1
           fi
           # Replace the default launcher icon with the Double A logo
           rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml

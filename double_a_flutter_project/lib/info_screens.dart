@@ -208,20 +208,42 @@ Future<void> _deleteAccount(BuildContext context) async {
   final user = FirebaseAuth.instance.currentUser;
   if (user == null) return;
   final nav = Navigator.of(context);
+  final uid = user.uid;
+  const relogin =
+      'For your safety, log out, log in again, then delete your account right away.';
+  final last = user.metadata.lastSignInTime;
+  if (last == null || DateTime.now().difference(last).inMinutes > 4) {
+    if (context.mounted) showMsg(context, relogin);
+    return;
+  }
+  CloudSync.stop();
+  try {
+    // Remove the customer's own data first (profile, cart, favourites, reviews).
+    final db = FirebaseFirestore.instance;
+    await db.collection('users').doc(uid).delete();
+    final mine =
+        await db.collection('reviews').where('uid', isEqualTo: uid).get();
+    for (final d in mine.docs) {
+      await d.reference.delete();
+    }
+  } catch (_) {}
   try {
     await user.delete();
   } on FirebaseAuthException catch (e) {
+    CloudSync.start(uid);
     if (!context.mounted) return;
     showMsg(
         context,
         e.code == 'requires-recent-login'
-            ? 'For your safety, log out, log in again, then delete your account right away.'
+            ? relogin
             : 'Could not delete the account. Try again later.');
     return;
   } catch (_) {
+    CloudSync.start(uid);
     if (context.mounted) showMsg(context, 'Could not delete the account.');
     return;
   }
+  await Prefs.clearUser(uid);
   nav.popUntil((r) => r.isFirst);
   CloudSync.stop();
   app.reset();
